@@ -34,10 +34,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+
+      - name: Validate package.json
+        run: node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"
 
       - name: Install Dependencies
         run: npm install --legacy-peer-deps
