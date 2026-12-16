@@ -1,22 +1,24 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 import { AccountMode, PersonaId, User } from '../types';
+import {
+  loadPersonaFromStorage,
+  savePersonaToStorage,
+} from '../utils/storage';
 import { useMarketplace } from './MarketplaceContext';
-import { loadPersonaFromStorage, savePersonaToStorage } from '../utils/storage';
+import { useNotifications } from './NotificationContext';
 
 interface AuthContextValue {
   activePersona: PersonaId;
   currentUser: User | null;
+  preferredMode: AccountMode;
+  setPreferredMode: (mode: AccountMode) => void;
   switchPersona: (persona: PersonaId) => void;
-  rolePreference: AccountMode;
-  setRolePreference: (mode: AccountMode) => void;
   isAuthModalOpen: boolean;
   openAuthModal: () => void;
   closeAuthModal: () => void;
 }
 
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
-
-const PERSONA_USER_ID_MAP: Record<PersonaId, string | null> = {
+const PERSONA_USER_MAP: Record<PersonaId, string | null> = {
   guest: null,
   'worker-priya': 'user-priya',
   'customer-rahul': 'user-rahul',
@@ -24,32 +26,42 @@ const PERSONA_USER_ID_MAP: Record<PersonaId, string | null> = {
   'admin-super': 'user-admin',
 };
 
+const PERSONA_LABELS: Record<PersonaId, string> = {
+  guest: 'Guest Visitor',
+  'worker-priya': 'Priya Sharma (Worker)',
+  'customer-rahul': 'Rahul Sen (Customer)',
+  'business-techcorp': 'TechCorp India (B2B)',
+  'admin-super': 'HIREME Admin Superuser',
+};
+
+const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const { users } = useMarketplace();
+  const { notify } = useNotifications();
+
   const [activePersona, setActivePersona] = useState<PersonaId>(() =>
     loadPersonaFromStorage<PersonaId>('guest')
   );
-  const [rolePreference, setRolePreference] = useState<AccountMode>('BOTH');
+  const [preferredMode, setPreferredMode] = useState<AccountMode>('BOTH');
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
-  useEffect(() => {
-    savePersonaToStorage(activePersona);
-  }, [activePersona]);
-
-  const mappedUserId = PERSONA_USER_ID_MAP[activePersona];
+  const targetUserId = PERSONA_USER_MAP[activePersona];
   const currentUser =
-    mappedUserId !== null
-      ? users.find((u) => u.id === mappedUserId) ?? null
+    targetUserId !== null
+      ? users.find((u) => u.id === targetUserId) ?? null
       : null;
 
   const switchPersona = (persona: PersonaId) => {
     setActivePersona(persona);
-    if (persona === 'worker-priya') setRolePreference('EARN');
-    else if (persona === 'customer-rahul' || persona === 'business-techcorp')
-      setRolePreference('HIRE');
-    else if (persona === 'admin-super') setRolePreference('ADMIN');
+    savePersonaToStorage(persona);
+    notify(
+      'Persona Switched',
+      `Active view: ${PERSONA_LABELS[persona]}`,
+      'info'
+    );
   };
 
   return (
@@ -57,9 +69,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       value={{
         activePersona,
         currentUser,
+        preferredMode,
+        setPreferredMode,
         switchPersona,
-        rolePreference,
-        setRolePreference,
         isAuthModalOpen,
         openAuthModal: () => setIsAuthModalOpen(true),
         closeAuthModal: () => setIsAuthModalOpen(false),
