@@ -1,5 +1,15 @@
 import { KYCRecord, User, WeeklySlotBlock } from '../types';
 
+function makeAvatarSvg(initials: string, bgHex: string, fgHex: string): string {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='60' fill='${bgHex}'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' fill='${fgHex}' font-family='sans-serif' font-weight='700' font-size='42'>${initials}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+function makePortfolioSvg(title: string, badge: string, accent: string): string {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 320'><rect width='600' height='320' fill='%23FAF9F6'/><rect x='24' y='24' width='552' height='272' rx='18' fill='%23FFFFFF' stroke='%23E2DED4' stroke-width='2'/><rect x='48' y='48' width='130' height='28' rx='14' fill='${accent}' opacity='0.14'/><text x='64' y='67' fill='${accent}' font-family='sans-serif' font-weight='700' font-size='13'>${badge}</text><text x='48' y='118' fill='%23242521' font-family='sans-serif' font-weight='800' font-size='22'>${title}</text><rect x='48' y='152' width='320' height='16' rx='8' fill='%23F0EDE5'/><rect x='48' y='182' width='480' height='16' rx='8' fill='%23F0EDE5'/><rect x='48' y='226' width='150' height='36' rx='10' fill='${accent}'/><text x='74' y='249' fill='%23FFFFFF' font-family='sans-serif' font-weight='700' font-size='13'>Verified Output</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
 const DEFAULT_WEEKLY_BLOCKS: WeeklySlotBlock[] = [
   { day: 'Mon', morning: true, afternoon: true, evening: false },
   { day: 'Tue', morning: true, afternoon: true, evening: false },
@@ -19,8 +29,7 @@ export const MOCK_USERS: User[] = [
     phoneMasked: '+91 98*** **412',
     role: 'WORKER',
     activeMode: 'EARN',
-    avatarUrl:
-      'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=300&q=80',
+    avatarUrl: makeAvatarSvg('PS', '#EBF3EF', '#244E3B'),
     city: 'Kolkata',
     suspended: false,
     createdAt: '2025-01-12',
@@ -69,8 +78,7 @@ export const MOCK_USERS: User[] = [
           category: 'Data Entry & Clean-up',
           summary:
             'Deduplicated distributor SKU records and built automated pivot summaries for a Kolkata retail chain.',
-          imageUrl:
-            'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=600&q=80',
+          imageUrl: makePortfolioSvg('5,000-Row GST Clean-up', 'EXCEL & TALLY', '#38765A'),
           verifiedByPlatform: true,
           createdAt: '2025-03-10',
         },
@@ -80,8 +88,7 @@ export const MOCK_USERS: User[] = [
           category: 'Financial Modeling',
           summary:
             'Self-published dynamic P&L and GST reconciliation tracker for small business owners.',
-          imageUrl:
-            'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=600&q=80',
+          imageUrl: makePortfolioSvg('MSME Cashflow Model', 'FINANCE', '#2563EB'),
           verifiedByPlatform: false,
           createdAt: '2025-02-22',
         },
@@ -96,8 +103,7 @@ export const MOCK_USERS: User[] = [
     phoneMasked: '+91 99*** **820',
     role: 'WORKER',
     activeMode: 'EARN',
-    avatarUrl:
-      'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=300&q=80',
+    avatarUrl: makeAvatarSvg('VM', '#DBEAFE', '#1E40AF'),
     city: 'Bengaluru',
     suspended: false,
     createdAt: '2025-01-05',
@@ -138,8 +144,7 @@ export const MOCK_USERS: User[] = [
           category: 'UI/UX & Video Design',
           summary:
             'Redesigned mobile checkout and product storytelling flow, lifting cart completion by 24%.',
-          imageUrl:
-            'https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?auto=format&fit=crop&w=600&q=80',
+          imageUrl: makePortfolioSvg('D2C Storefront Design', 'FIGMA SYSTEM', '#38765A'),
           verifiedByPlatform: true,
           createdAt: '2025-03-18',
         },
@@ -154,8 +159,7 @@ export const MOCK_USERS: User[] = [
     phoneMasked: '+91 97*** **654',
     role: 'WORKER',
     activeMode: 'EARN',
-    avatarUrl:
-      'https://images.unsplash.com/photo-1594744803329-e58b31de8bf5?auto=format&fit=crop&w=300&q=80',
+    avatarUrl: makeAvatarSvg('SR', '#FEF3C7', '#92400E'),
     city: 'Pune',
     suspended: false,
     createdAt: '2024-12-18',
@@ -203,8 +207,7 @@ export const MOCK_USERS: User[] = [
           category: 'Home Organizing & Deep Cleaning',
           summary:
             'Full-day modular storage organization and labeled pantry transformation.',
-          imageUrl:
-            'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=600&q=80',
+          imageUrl: makePortfolioSvg('Kitchen & Wardrobe Reset', 'PUNE ON-SITE', '#38765A'),
           verifiedByPlatform: true,
           createdAt: '2025-03-01',
         },
@@ -219,8 +222,7 @@ export const MOCK_USERS: User[] = [
     phoneMasked: '+91 96*** **219',
     role: 'WORKER',
     activeMode: 'EARN',
-    avatarUrl:
-      'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=80',
+    avatarUrl: makeAvatarSvg('AN', '#F0EDE5', '#242521'),
     city: 'Bengaluru',
     suspended: false,
     createdAt: '2025-01-20',
@@ -261,8 +263,7 @@ export const MOCK_USERS: User[] = [
           category: 'Full-Stack Development',
           summary:
             'Built type-safe React + Tailwind analytics portal with fast client filtering.',
-          imageUrl:
-            'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=600&q=80',
+          imageUrl: makePortfolioSvg('React Analytics Portal', 'TYPESCRIPT', '#2563EB'),
           verifiedByPlatform: true,
           createdAt: '2025-02-14',
         },
@@ -277,12 +278,17 @@ export const MOCK_USERS: User[] = [
     phoneMasked: '+91 98*** **901',
     role: 'CUSTOMER',
     activeMode: 'HIRE',
-    avatarUrl:
-      'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=300&q=80',
+    avatarUrl: makeAvatarSvg('RS', '#EBF3EF', '#244E3B'),
     city: 'Kolkata',
     companyName: 'Sen Retail & Distribution',
     suspended: false,
     createdAt: '2025-01-08',
+    preferredPaymentRail: 'UPI',
+    customerNotificationPrefs: {
+      quotationAlerts: true,
+      escrowUpdates: true,
+      deliverableAlerts: true,
+    },
     savedAddresses: [
       {
         id: 'addr-1',
@@ -310,13 +316,18 @@ export const MOCK_USERS: User[] = [
     phoneMasked: '+91 80*** **500',
     role: 'BUSINESS',
     activeMode: 'HIRE',
-    avatarUrl:
-      'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300&q=80',
+    avatarUrl: makeAvatarSvg('TC', '#FEF3C7', '#92400E'),
     city: 'Pune',
     companyName: 'TechCorp India Pvt. Ltd.',
     gstin: '27AAACT1234F1Z5',
     suspended: false,
     createdAt: '2024-11-22',
+    preferredPaymentRail: 'NETBANKING',
+    customerNotificationPrefs: {
+      quotationAlerts: true,
+      escrowUpdates: true,
+      deliverableAlerts: true,
+    },
     savedAddresses: [
       {
         id: 'addr-3',
@@ -336,8 +347,7 @@ export const MOCK_USERS: User[] = [
     phoneMasked: '+91 00*** **000',
     role: 'ADMIN',
     activeMode: 'ADMIN',
-    avatarUrl:
-      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
+    avatarUrl: makeAvatarSvg('AD', '#244E3B', '#FFFFFF'),
     city: 'Bengaluru',
     suspended: false,
     createdAt: '2024-10-01',
