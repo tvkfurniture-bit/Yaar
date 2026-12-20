@@ -5,17 +5,12 @@ import {
   Building2,
   CheckCircle2,
   ChevronsRight,
-  Code2,
-  FileSpreadsheet,
-  GraduationCap,
   Home,
   MapPin,
-  Palette,
   Search,
   ShieldCheck,
   Sparkles,
   Star,
-  Wrench,
 } from 'lucide-react';
 import { Booking, CityZone, ServicePackage } from '../../types';
 import { useAuth } from '../../context/AuthContext';
@@ -28,33 +23,25 @@ import { Card } from '../../components/common/Card';
 import { ServiceListCard } from '../../components/profile/ServiceListCard';
 import { BookingModal } from '../../components/booking/BookingModal';
 import { EscrowPaymentModal } from '../../components/booking/EscrowPaymentModal';
+import { HeroWorkforceIllustration } from '../../assets/illustrations/HiremeIllustrations';
 
 interface HomePageProps {
   onNavigate: (path: string, initialQuery?: string) => void;
 }
 
-function getCategoryIcon(iconName: string): React.ReactNode {
-  switch (iconName) {
-    case 'FileSpreadsheet':
-      return <FileSpreadsheet className="h-5 w-5" />;
-    case 'Palette':
-      return <Palette className="h-5 w-5" />;
-    case 'Code2':
-      return <Code2 className="h-5 w-5" />;
-    case 'GraduationCap':
-      return <GraduationCap className="h-5 w-5" />;
-    case 'Home':
-      return <Home className="h-5 w-5" />;
-    case 'Wrench':
-      return <Wrench className="h-5 w-5" />;
-    default:
-      return <Briefcase className="h-5 w-5" />;
-  }
-}
+const OPEN_SKILL_CHIPS = [
+  'Excel & GST',
+  'Home Cooking',
+  'Figma Design',
+  'Guitar Tutor',
+  'Pet Sitting',
+  'House Decluttering',
+  'React Coding',
+];
 
 export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
   const { openAuthModal } = useAuth();
-  const { users, services, tasks, categories, reviews } = useMarketplace();
+  const { users, services, tasks, reviews } = useMarketplace();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [cityFilter, setCityFilter] = useState<'ALL' | CityZone>('ALL');
@@ -123,18 +110,18 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
   };
 
   return (
-    <div className="space-y-14 pb-10">
-      {/* 2-Column Hero Section (Inspired by Mockup 1 & Mockup 3) */}
+    <div className="space-y-16 pb-12">
+      {/* Minimalist Hero Section with Custom Vector Illustration */}
       <section className="relative overflow-hidden border-b border-[#E2DED4] bg-gradient-to-b from-[#EBF3EF]/85 via-[#FAF9F6] to-[#FAF9F6]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            {/* Left Hero Column */}
-            <div className="lg:col-span-7 space-y-5">
+            {/* Left Column: Bold Typography & Open-Skill Search */}
+            <div className="lg:col-span-7 space-y-6">
               <Badge
                 variant="brand"
                 icon={<Sparkles className="h-3.5 w-3.5" />}
               >
-                India&apos;s Unified Three-Engine Workforce Marketplace
+                India&apos;s Open Free-Time Workforce Marketplace
               </Badge>
 
               <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#242521] leading-[1.12]">
@@ -144,29 +131,26 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                 </span>
               </h1>
 
-              <p className="text-base text-[#5A5C56] leading-relaxed max-w-xl">
-                Book verified professionals for remote digital sprints across
-                India or trusted on-site specialists in{' '}
-                <strong className="text-[#242521]">
-                  Kolkata, Bengaluru &amp; Pune
-                </strong>
-                —backed by milestone escrow and a ₹0 worker application fee.
+              <p className="text-base sm:text-lg text-[#5A5C56] leading-relaxed max-w-xl">
+                Have free hours? Offer any skill you enjoy—from Excel and UI
+                design to home cooking, errands, and tutoring. Book verified
+                talent across India with 100% escrow safety.
               </p>
 
-              {/* Live Search & Zone Filter */}
-              <div className="rounded-2xl border border-[#E2DED4] bg-white p-2 shadow-soft flex flex-col sm:flex-row gap-2">
-                <div className="flex-1 flex items-center gap-2.5 px-3 py-2">
-                  <Search className="h-4 w-4 text-[#38765A] shrink-0" />
+              {/* Minimalist Search & Zone Bar */}
+              <div className="rounded-full border border-[#E2DED4] bg-white p-2 shadow-soft flex flex-col sm:flex-row gap-2">
+                <div className="flex-1 flex items-center gap-3 px-4 py-2">
+                  <Search className="h-5 w-5 text-[#38765A] shrink-0" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search Excel clean-up, Figma, Home organizing..."
-                    className="w-full text-sm text-[#242521] placeholder:text-[#5A5C56] focus:outline-none"
+                    placeholder="Search any skill (e.g. Cooking, Excel, Guitar, Errands)..."
+                    className="w-full text-base text-[#242521] placeholder:text-[#9CA3AF] focus:outline-none"
                   />
                 </div>
 
-                <div className="flex items-center gap-2 border-t sm:border-t-0 sm:border-l border-[#E2DED4] pt-2 sm:pt-0 sm:pl-2">
+                <div className="flex items-center gap-2 border-t sm:border-t-0 sm:border-l border-[#E2DED4] pt-2 sm:pt-0 sm:pl-3">
                   <MapPin className="h-4 w-4 text-[#38765A] ml-2 shrink-0" />
                   <select
                     value={cityFilter}
@@ -174,16 +158,17 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                       setCityFilter(e.target.value as 'ALL' | CityZone)
                     }
                     aria-label="Filter by city or remote"
-                    className="bg-transparent text-sm font-semibold text-[#242521] pr-2 py-2 focus:outline-none"
+                    className="bg-transparent text-sm font-bold text-[#242521] pr-2 py-2 focus:outline-none"
                   >
-                    <option value="ALL">All Zones</option>
-                    <option value="Remote">Remote (Pan-India)</option>
+                    <option value="ALL">All India</option>
+                    <option value="Remote">Remote</option>
                     <option value="Kolkata">Kolkata</option>
                     <option value="Bengaluru">Bengaluru</option>
                     <option value="Pune">Pune</option>
                   </select>
                   <Button
                     pill
+                    size="md"
                     onClick={() => onNavigate('/services', searchQuery)}
                     rightIcon={<ArrowRight className="h-4 w-4" />}
                   >
@@ -192,198 +177,118 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                 </div>
               </div>
 
-              {/* Visual Category Icon Tiles (Mockup 1 & Mockup 3 style) */}
-              <div className="space-y-2 pt-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-[#242521]">Categories</span>
+              {/* Open Skill Suggestion Pills */}
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className="text-xs font-bold text-[#5A5C56] mr-1">
+                  Popular Skills:
+                </span>
+                {OPEN_SKILL_CHIPS.map((chip) => (
                   <button
+                    key={chip}
                     type="button"
-                    onClick={() => onNavigate('/services')}
-                    className="font-semibold text-[#38765A] hover:underline"
+                    onClick={() => setSearchQuery(chip)}
+                    className="rounded-full border border-[#E2DED4] bg-white px-3 py-1 text-xs font-semibold text-[#242521] hover:border-[#38765A] hover:bg-[#EBF3EF] transition-colors"
                   >
-                    View All →
+                    {chip}
                   </button>
-                </div>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-                  {categories
-                    .filter((c) => c.active)
-                    .slice(0, 6)
-                    .map((cat, idx) => {
-                      const active = searchQuery
-                        .toLowerCase()
-                        .includes(cat.name.split(' ')[0].toLowerCase());
-                      return (
-                        <button
-                          key={cat.id}
-                          type="button"
-                          onClick={() => setSearchQuery(cat.name.split(' ')[0])}
-                          className={[
-                            'rounded-2xl border p-2.5 flex flex-col items-center text-center gap-1.5 transition-all',
-                            active || idx === 0
-                              ? 'bg-[#38765A] border-[#38765A] text-white shadow-sm'
-                              : 'bg-white border-[#E2DED4] text-[#242521] hover:border-[#38765A]',
-                          ].join(' ')}
-                        >
-                          <div
-                            className={[
-                              'h-9 w-9 rounded-full flex items-center justify-center',
-                              active || idx === 0
-                                ? 'bg-white/20 text-white'
-                                : 'bg-[#EBF3EF] text-[#38765A]',
-                            ].join(' ')}
-                          >
-                            {getCategoryIcon(cat.iconName)}
-                          </div>
-                          <span className="text-[11px] font-semibold leading-tight line-clamp-1">
-                            {cat.name.split(' ')[0]}
-                          </span>
-                        </button>
-                      );
-                    })}
-                </div>
+                ))}
               </div>
             </div>
 
-            {/* Right Hero Column — Mockup 1 Deep Forest Green Featured Card */}
-            <div className="lg:col-span-5">
-              <div className="rounded-3xl bg-[#38765A] text-white p-6 sm:p-7 shadow-xl space-y-6 relative overflow-hidden">
-                <div className="absolute -top-12 -right-12 h-40 w-40 rounded-full bg-white/10" />
-                <div className="flex items-center justify-between">
-                  <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-[#EBF3EF]">
-                    Verified India Network
-                  </span>
-                  <span className="rounded-full bg-[#F59E0B] text-[#242521] px-3 py-1 text-xs font-extrabold">
-                    ₹0 Bid Fees
-                  </span>
-                </div>
+            {/* Right Column: Minimalist Vector Illustration + Mockup 1 Highlight */}
+            <div className="lg:col-span-5 flex flex-col items-center gap-4">
+              <div className="w-full max-w-md rounded-3xl bg-white border border-[#E2DED4] p-4 shadow-soft">
+                <HeroWorkforceIllustration />
+              </div>
 
-                <div className="space-y-2">
-                  <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight">
-                    Trusted Services at Your Fingertips
-                  </h2>
-                  <p className="text-xs sm:text-sm text-[#EBF3EF] leading-relaxed">
-                    Book background-checked specialists for data clean-up, Figma
-                    design, home organizing, and B2B shifts—protected by
-                    milestone escrow.
-                  </p>
+              {/* Mockup 1 Style "Get Started >>" Quick Pill */}
+              <div className="w-full max-w-md rounded-full bg-[#38765A] p-2 flex items-center justify-between text-white shadow-md">
+                <div className="pl-4">
+                  <p className="text-xs font-bold">Ready to earn in your free time?</p>
+                  <p className="text-[11px] text-[#EBF3EF]">₹0 joining &amp; bid fees</p>
                 </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-2xl bg-white/10 p-3">
-                    <p className="text-xl font-extrabold">285+</p>
-                    <p className="text-[11px] text-[#EBF3EF]">
-                      Milestones Delivered
-                    </p>
-                  </div>
-                  <div className="rounded-2xl bg-white/10 p-3">
-                    <p className="text-xl font-extrabold">4.92★</p>
-                    <p className="text-[11px] text-[#EBF3EF]">
-                      Verified Client Rating
-                    </p>
-                  </div>
-                </div>
-
-                {/* Mockup 1 Signature "Get Started >>" Pill Bar */}
-                <div className="rounded-full bg-white p-1.5 flex items-center justify-between shadow-md">
-                  <button
-                    type="button"
-                    onClick={openAuthModal}
-                    className="rounded-full bg-[#244E3B] text-white px-5 py-2.5 text-sm font-bold hover:bg-[#1b3a2c] transition-colors"
-                  >
-                    Get Started
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('/services')}
-                    aria-label="Explore services"
-                    className="pr-4 flex items-center gap-1 text-xs font-bold text-[#244E3B] hover:text-[#38765A]"
-                  >
-                    <span>Explore Services</span>
-                    <ChevronsRight className="h-4 w-4" />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={openAuthModal}
+                  className="rounded-full bg-white text-[#244E3B] px-5 py-2 text-xs font-extrabold hover:bg-[#EBF3EF] transition-colors flex items-center gap-1"
+                >
+                  <span>Get Started</span>
+                  <ChevronsRight className="h-4 w-4" />
+                </button>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Three Unified Commercial Engines */}
+      {/* Three Unified Commercial Engines (Minimalist Cards) */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[#38765A]">
-              Unified Architecture
+              Three Engines · One Profile
             </p>
-            <h2 className="text-2xl font-extrabold text-[#242521]">
-              Three Commercial Engines. One Verified Identity.
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#242521]">
+              How You Can Hire or Earn
             </h2>
           </div>
           <Button
             variant="ghost"
             size="sm"
+            pill
             rightIcon={<ArrowRight className="h-4 w-4" />}
             onClick={() => onNavigate('/how-it-works')}
           >
-            How HIREME Works
+            How It Works
           </Button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <Card hoverable onClick={() => onNavigate('/services')}>
-            <div className="h-10 w-10 rounded-full bg-[#EBF3EF] text-[#38765A] flex items-center justify-center mb-3">
+            <div className="h-11 w-11 rounded-2xl bg-[#EBF3EF] text-[#38765A] flex items-center justify-center mb-3">
               <Home className="h-5 w-5" />
             </div>
-            <Badge variant="brand" className="mb-2">
-              Engine 1 · Services
-            </Badge>
-            <h3 className="text-lg font-bold text-[#242521]">
-              Packaged Fixed-Price Services
+            <h3 className="text-lg font-extrabold text-[#242521]">
+              Packaged Services
             </h3>
             <p className="mt-1.5 text-sm text-[#5A5C56] leading-relaxed">
-              Book ready-to-buy service packages with locked deliverables,
-              instant slot conflict checks, and transparent INR pricing.
+              Book ready-to-deliver packages with locked scope, clear INR pricing,
+              and instant slot confirmation.
             </p>
             <p className="mt-4 text-xs font-bold text-[#38765A]">
-              Browse {services.length} Service Packages →
+              Browse {services.length} Packages →
             </p>
           </Card>
 
           <Card hoverable onClick={() => onNavigate('/tasks')}>
-            <div className="h-10 w-10 rounded-full bg-amber-50 text-[#F59E0B] flex items-center justify-center mb-3">
+            <div className="h-11 w-11 rounded-2xl bg-amber-100 text-[#D97706] flex items-center justify-center mb-3">
               <Briefcase className="h-5 w-5" />
             </div>
-            <Badge variant="info" className="mb-2">
-              Engine 2 · Tasks
-            </Badge>
-            <h3 className="text-lg font-bold text-[#242521]">
-              Custom Tasks &amp; Quotations
+            <h3 className="text-lg font-extrabold text-[#242521]">
+              Custom Tasks &amp; Bids
             </h3>
             <p className="mt-1.5 text-sm text-[#5A5C56] leading-relaxed">
-              Post a custom digital or physical requirement in 5 steps and
-              compare transparent quotations from verified talent.
+              Post any requirement in minutes. Verified talent applies with
+              custom quotes and ₹0 bidding fees.
             </p>
             <p className="mt-4 text-xs font-bold text-[#38765A]">
-              Explore {tasks.length} Active Tasks →
+              View {tasks.length} Open Tasks →
             </p>
           </Card>
 
           <Card hoverable onClick={() => onNavigate('/business')}>
-            <div className="h-10 w-10 rounded-full bg-blue-50 text-[#2563EB] flex items-center justify-center mb-3">
+            <div className="h-11 w-11 rounded-2xl bg-blue-100 text-[#2563EB] flex items-center justify-center mb-3">
               <Building2 className="h-5 w-5" />
             </div>
-            <Badge variant="warning" className="mb-2">
-              Engine 3 · B2B Shifts
-            </Badge>
-            <h3 className="text-lg font-bold text-[#242521]">
-              Business Workforce &amp; Bulk Shifts
+            <h3 className="text-lg font-extrabold text-[#242521]">
+              B2B Workforce Shifts
             </h3>
             <p className="mt-1.5 text-sm text-[#5A5C56] leading-relaxed">
-              Deploy multi-worker retail, warehouse, and event ops rosters with
-              batch shortlisting and GST-ready consolidated invoicing.
+              Deploy multi-worker teams for warehouse, event, and retail floor
+              shifts with consolidated GST invoicing.
             </p>
             <p className="mt-4 text-xs font-bold text-[#38765A]">
-              Open Enterprise Portal →
+              Open Business Portal →
             </p>
           </Card>
         </div>
@@ -393,12 +298,11 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex items-center justify-between gap-4 mb-6">
           <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-[#242521]">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#242521]">
               Popular Service Packages
             </h2>
-            <p className="text-sm text-[#5A5C56]">
-              Showing {filteredServices.length} verified packages
-              {cityFilter !== 'ALL' ? ` in ${cityFilter}` : ''}.
+            <p className="text-sm text-[#5A5C56] mt-0.5">
+              Fixed deliverables protected by HIREME milestone escrow.
             </p>
           </div>
           <Button
@@ -407,7 +311,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             pill
             onClick={() => onNavigate('/services')}
           >
-            View All
+            View All Services
           </Button>
         </div>
 
@@ -419,13 +323,14 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             <Button
               variant="outline"
               size="sm"
+              pill
               className="mt-3"
               onClick={() => {
                 setSearchQuery('');
                 setCityFilter('ALL');
               }}
             >
-              Clear Filters
+              Clear Search
             </Button>
           </Card>
         ) : (
@@ -446,12 +351,12 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex items-center justify-between gap-4 mb-6">
           <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-[#242521]">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#242521]">
               Top Verified Professionals
             </h2>
-            <p className="text-sm text-[#5A5C56]">
-              Live availability synced directly with each worker&apos;s command
-              center.
+            <p className="text-sm text-[#5A5C56] mt-0.5">
+              Live availability synced directly with each specialist&apos;s
+              command center.
             </p>
           </div>
           <Button
@@ -475,7 +380,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                 key={worker.id}
                 hoverable
                 onClick={() => onNavigate(`/p/${profile.slug}`)}
-                className="flex flex-col justify-between"
+                className="flex flex-col justify-between gap-4"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
@@ -487,10 +392,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                         isOnline={profile.availability.isOnline}
                       />
                       <div>
-                        <h3 className="text-sm font-bold text-[#242521]">
+                        <h3 className="text-base font-bold text-[#242521]">
                           {worker.name}
                         </h3>
-                        <p className="text-[11px] font-semibold text-[#38765A] line-clamp-1">
+                        <p className="text-xs font-semibold text-[#38765A] line-clamp-1">
                           {profile.headline}
                         </p>
                       </div>
@@ -500,6 +405,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                       variant={
                         profile.availability.isOnline ? 'success' : 'neutral'
                       }
+                      dot
                     >
                       {profile.availability.isOnline ? 'Online' : 'Paused'}
                     </Badge>
@@ -520,9 +426,9 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                   </div>
                 </div>
 
-                {/* Mockup 4 Signature Dark Pill Rate + Favorite Star Button */}
-                <div className="mt-4 pt-3 border-t border-[#E2DED4] flex items-center justify-between">
-                  <span className="rounded-full bg-[#242521] text-white px-3 py-1 text-xs font-bold">
+                {/* Mockup 4 Signature Dark Pill Rate + Favorite Star */}
+                <div className="pt-3 border-t border-[#E2DED4] flex items-center justify-between">
+                  <span className="rounded-full bg-[#242521] text-white px-3.5 py-1 text-xs font-extrabold">
                     {formatINR(profile.hourlyRateInr)}{' '}
                     <span className="font-normal text-white/75">/hr</span>
                   </span>
@@ -551,11 +457,11 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       {/* Mockup 3 "People talk about us" Client Testimonials Strip */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="text-center max-w-xl mx-auto mb-6">
-          <h2 className="text-xl sm:text-2xl font-extrabold text-[#242521]">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#242521]">
             People Talk About Us
           </h2>
-          <p className="text-xs sm:text-sm text-[#5A5C56] mt-1">
-            Verified feedback locked to completed HIREME escrow bookings.
+          <p className="text-sm text-[#5A5C56] mt-1">
+            Real feedback locked to completed HIREME escrow settlements.
           </p>
         </div>
 
@@ -567,14 +473,14 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                 <div className="flex justify-center">
                   <Avatar name={rev.customerName} size="md" />
                 </div>
-                <p className="text-sm text-[#242521] italic max-w-md mx-auto leading-relaxed">
+                <p className="text-base text-[#242521] italic max-w-md mx-auto leading-relaxed">
                   &ldquo;{rev.comment}&rdquo;
                 </p>
                 <div>
                   <p className="text-sm font-bold text-[#242521]">
                     {rev.customerName}
                   </p>
-                  <p className="text-[11px] text-[#38765A] font-semibold">
+                  <p className="text-xs text-[#38765A] font-semibold">
                     Hired {reviewedWorker?.name ?? 'HIREME Specialist'} ·{' '}
                     {rev.rating.toFixed(1)}★ Verified
                   </p>
@@ -585,16 +491,17 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* Active Tasks & Worker Protection Charter */}
+      {/* Live Tasks & Worker Protection Charter */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-extrabold text-[#242521]">
-              Live Marketplace Tasks
+              Live Community Tasks
             </h2>
             <Button
               variant="ghost"
               size="sm"
+              pill
               onClick={() => onNavigate('/tasks')}
             >
               Browse All Tasks →
@@ -648,7 +555,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
 
         <Card surface="tint" className="flex flex-col justify-between space-y-4">
           <div className="space-y-3">
-            <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#38765A] text-white">
+            <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#38765A] text-white">
               <ShieldCheck className="h-5 w-5" />
             </div>
             <h3 className="text-lg font-extrabold text-[#242521]">
