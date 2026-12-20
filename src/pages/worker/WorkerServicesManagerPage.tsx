@@ -5,7 +5,6 @@ import {
   Edit3,
   Eye,
   EyeOff,
-  Package,
   PlusCircle,
 } from 'lucide-react';
 import { PricingModel, ServicePackage, WorkMode } from '../../types';
@@ -16,10 +15,24 @@ import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { Modal } from '../../components/common/Modal';
+import {
+  EmptyStateIllustration,
+  OpenSkillIllustration,
+} from '../../assets/illustrations/HiremeIllustrations';
 
 interface WorkerServicesManagerPageProps {
   onNavigate: (path: string) => void;
 }
+
+const QUICK_SKILL_IDEAS = [
+  'Home Cooking',
+  'Guitar Tutoring',
+  'Excel & GST',
+  'Pet Sitting',
+  'UI/UX Design',
+  'Bike Errands',
+  'Spoken English',
+];
 
 export const WorkerServicesManagerPage: React.FC<
   WorkerServicesManagerPageProps
@@ -46,35 +59,32 @@ export const WorkerServicesManagerPage: React.FC<
     [services, worker]
   );
 
-  // Shared Create / Edit Modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [editingService, setEditingService] = useState<ServicePackage | null>(
     null
   );
   const [title, setTitle] = useState('');
+  const [skillTag, setSkillTag] = useState('');
   const [description, setDescription] = useState('');
-  const [selectedCatId, setSelectedCatId] = useState(
-    categories[0]?.id ?? 'cat-data'
-  );
   const [pricingModel, setPricingModel] = useState<PricingModel>('FIXED');
-  const [priceInr, setPriceInr] = useState<number>(1200);
-  const [turnaroundLabel, setTurnaroundLabel] = useState('24 Hours');
+  const [priceInr, setPriceInr] = useState<number>(800);
+  const [turnaroundLabel, setTurnaroundLabel] = useState('2 Hours');
   const [deliverablesRaw, setDeliverablesRaw] = useState(
-    'Deduplicated spreadsheet, Automated pivot summary, 1 revision round'
+    'On-time completion, Clear communication'
   );
-  const [cancellationPolicy, setCancellationPolicy] = useState(
-    'Full refund if cancelled before work begins.'
-  );
-  const [workMode, setWorkMode] = useState<WorkMode>('REMOTE');
-  const [coverImageUrl, setCoverImageUrl] = useState('');
+  const [workMode, setWorkMode] = useState<WorkMode>('HYBRID');
   const [customAttrMap, setCustomAttrMap] = useState<Record<string, string>>(
     {}
   );
   const [error, setError] = useState('');
 
-  const activeCategory = useMemo(
-    () => categories.find((c) => c.id === selectedCatId) ?? categories[0],
-    [categories, selectedCatId]
+  // Optional preset schema match if user picks a known category tag
+  const matchedPresetCategory = useMemo(
+    () =>
+      categories.find(
+        (c) => c.name.toLowerCase() === skillTag.trim().toLowerCase()
+      ),
+    [categories, skillTag]
   );
 
   if (!worker || !profile) {
@@ -90,17 +100,13 @@ export const WorkerServicesManagerPage: React.FC<
   const handleOpenCreateModal = () => {
     setEditingService(null);
     setTitle('');
+    setSkillTag('');
     setDescription('');
-    setSelectedCatId(categories[0]?.id ?? 'cat-data');
     setPricingModel('FIXED');
-    setPriceInr(1200);
-    setTurnaroundLabel('24 Hours');
-    setDeliverablesRaw(
-      'Deduplicated master spreadsheet, Automated pivot summary, 1 revision'
-    );
-    setCancellationPolicy('Full refund if cancelled before work begins.');
-    setWorkMode('REMOTE');
-    setCoverImageUrl('');
+    setPriceInr(800);
+    setTurnaroundLabel('2 Hours');
+    setDeliverablesRaw('On-time completion, Direct progress updates');
+    setWorkMode('HYBRID');
     setCustomAttrMap({});
     setError('');
     setModalOpen(true);
@@ -109,15 +115,13 @@ export const WorkerServicesManagerPage: React.FC<
   const handleOpenEditModal = (svc: ServicePackage) => {
     setEditingService(svc);
     setTitle(svc.title);
+    setSkillTag(svc.categoryName);
     setDescription(svc.description);
-    setSelectedCatId(svc.categoryId);
     setPricingModel(svc.pricingModel);
     setPriceInr(svc.priceInr);
     setTurnaroundLabel(svc.turnaroundLabel);
     setDeliverablesRaw(svc.deliverables.join(', '));
-    setCancellationPolicy(svc.cancellationPolicy);
     setWorkMode(svc.workMode);
-    setCoverImageUrl(svc.coverImageUrl);
     setCustomAttrMap({ ...svc.customAttributes });
     setError('');
     setModalOpen(true);
@@ -125,38 +129,39 @@ export const WorkerServicesManagerPage: React.FC<
 
   const handleSaveService = (e: React.FormEvent) => {
     e.preventDefault();
-    if (title.trim().length < 5 || description.trim().length < 15) {
-      setError(
-        'Please provide a complete title and descriptive service summary.'
-      );
+    if (title.trim().length < 4 || description.trim().length < 10) {
+      setError('Please add a clear title and brief summary of your help.');
       return;
     }
 
+    const finalLabel = skillTag.trim() || 'Open Free-Time Skill';
     const deliverables = deliverablesRaw
       .split(',')
       .map((d) => d.trim())
       .filter(Boolean);
 
     const safeSvgBanner = `data:image/svg+xml,${encodeURIComponent(
-      `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 280'><rect width='600' height='280' fill='%23EBF3EF'/><text x='36' y='140' fill='%23242521' font-family='sans-serif' font-weight='800' font-size='22'>${title.trim().slice(0, 32)}</text><text x='36' y='175' fill='%2338765A' font-family='sans-serif' font-weight='700' font-size='14'>${activeCategory.name}</text></svg>`
+      `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 280'><rect width='600' height='280' fill='%23EBF3EF'/><circle cx='530' cy='50' r='80' fill='%2338765A' opacity='0.12'/><text x='36' y='140' fill='%23242521' font-family='sans-serif' font-weight='800' font-size='22'>${title.trim().slice(0, 32)}</text><text x='36' y='175' fill='%2338765A' font-family='sans-serif' font-weight='700' font-size='15'>${finalLabel.slice(0, 32)}</text></svg>`
     )}`;
 
     const payload = {
-      categoryId: activeCategory.id,
-      categoryName: activeCategory.name,
-      track: activeCategory.track,
+      categoryId: matchedPresetCategory?.id ?? 'cat-open',
+      categoryName: finalLabel,
+      track:
+        matchedPresetCategory?.track ??
+        (workMode === 'REMOTE' ? 'DIGITAL' : 'HOME_LOCAL'),
       workMode,
       city: workMode === 'REMOTE' ? ('Remote' as const) : worker.city,
       title: title.trim(),
       description: description.trim(),
       pricingModel,
       priceInr: Math.max(100, priceInr),
-      turnaroundLabel: turnaroundLabel.trim() || '24 Hours',
+      turnaroundLabel: turnaroundLabel.trim() || 'Flexible',
       deliverables:
-        deliverables.length > 0 ? deliverables : ['Standard package delivery'],
-      cancellationPolicy: cancellationPolicy.trim(),
+        deliverables.length > 0 ? deliverables : ['Reliable completion'],
+      cancellationPolicy: 'Free reschedule or refund prior to start.',
       customAttributes: customAttrMap,
-      coverImageUrl: coverImageUrl.trim() || safeSvgBanner,
+      coverImageUrl: editingService?.coverImageUrl || safeSvgBanner,
     };
 
     if (editingService) {
@@ -176,37 +181,43 @@ export const WorkerServicesManagerPage: React.FC<
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[#242521]">
-            My Service Packages Catalog
+    <div className="space-y-6 max-w-4xl">
+      {/* Illustrated Minimalist Header */}
+      <Card className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="space-y-2">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#242521]">
+            My Offered Skills &amp; Services
           </h1>
-          <p className="text-xs sm:text-sm text-[#5A5C56] mt-0.5">
-            Engine 1: Publish, edit, or pause pre-packaged outcomes clients can book with locked scope.
+          <p className="text-sm sm:text-base text-[#5A5C56] max-w-xl">
+            Offer whatever you are good at during your free hours—zero category
+            restrictions.
           </p>
+          <div className="pt-1">
+            <Button
+              pill
+              leftIcon={<PlusCircle className="h-4 w-4" />}
+              onClick={handleOpenCreateModal}
+            >
+              Add Any Skill / Service
+            </Button>
+          </div>
         </div>
 
-        <Button
-          leftIcon={<PlusCircle className="h-4 w-4" />}
-          onClick={handleOpenCreateModal}
-        >
-          Publish New Service
-        </Button>
-      </div>
+        <OpenSkillIllustration className="w-48 h-auto shrink-0 self-center" />
+      </Card>
 
+      {/* Services List */}
       {myServices.length === 0 ? (
         <Card surface="sand" className="text-center py-12 space-y-3">
-          <Package className="h-8 w-8 text-[#5A5C56] mx-auto" />
-          <h2 className="text-base font-bold text-[#242521]">
-            No services published yet.
+          <EmptyStateIllustration className="w-28 h-28 mx-auto" />
+          <h2 className="text-lg font-bold text-[#242521]">
+            No offerings listed yet
           </h2>
-          <p className="text-xs text-[#5A5C56] max-w-sm mx-auto">
-            Package your most common deliverables into fixed-price listings to
-            start getting direct customer bookings.
+          <p className="text-sm text-[#5A5C56] max-w-sm mx-auto">
+            Turn your spare time into income by listing any skill you enjoy.
           </p>
-          <Button size="sm" onClick={handleOpenCreateModal}>
-            Create First Package
+          <Button pill onClick={handleOpenCreateModal}>
+            Publish First Skill
           </Button>
         </Card>
       ) : (
@@ -214,71 +225,46 @@ export const WorkerServicesManagerPage: React.FC<
           {myServices.map((svc) => (
             <Card
               key={svc.id}
-              className="flex flex-col md:flex-row md:items-center justify-between gap-4"
+              className="flex flex-col md:flex-row md:items-center justify-between gap-5"
             >
               <div className="space-y-2 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="brand">{svc.categoryName}</Badge>
-                  <Badge
-                    variant={svc.workMode === 'REMOTE' ? 'info' : 'warning'}
-                  >
+                  <Badge variant={svc.active ? 'success' : 'neutral'} dot>
+                    {svc.active ? 'Live' : 'Paused'}
+                  </Badge>
+                  <span className="text-xs font-semibold text-[#5A5C56]">
                     {svc.workMode} · {svc.city}
-                  </Badge>
-                  <Badge
-                    variant={
-                      svc.moderationStatus === 'APPROVED'
-                        ? 'success'
-                        : svc.moderationStatus === 'PENDING_REVIEW'
-                          ? 'warning'
-                          : 'error'
-                    }
-                  >
-                    {svc.moderationStatus.replace('_', ' ')}
-                  </Badge>
-                  <Badge variant={svc.active ? 'brand' : 'neutral'} dot>
-                    {svc.active ? 'Active & Discoverable' : 'Listing Paused'}
-                  </Badge>
+                  </span>
                 </div>
 
-                <h3 className="text-base font-bold text-[#242521]">
+                <h3 className="text-lg font-extrabold text-[#242521]">
                   {svc.title}
                 </h3>
-                <p className="text-xs text-[#5A5C56] leading-relaxed line-clamp-2">
+                <p className="text-sm text-[#5A5C56] line-clamp-2">
                   {svc.description}
                 </p>
 
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5A5C56]">
-                  <span className="inline-flex items-center gap-1 font-extrabold text-[#242521]">
+                <div className="flex flex-wrap items-center gap-4 text-sm pt-1">
+                  <span className="font-extrabold text-[#242521]">
                     {formatINR(svc.priceInr)}{' '}
-                    <span className="font-normal text-[#5A5C56]">
+                    <span className="text-xs font-medium text-[#5A5C56]">
                       ({svc.pricingModel.replace('_', ' ')})
                     </span>
                   </span>
-                  <span className="inline-flex items-center gap-1">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[#5A5C56]">
                     <Clock className="h-3.5 w-3.5 text-[#38765A]" />
-                    {svc.turnaroundLabel} SLA
+                    {svc.turnaroundLabel}
                   </span>
-                  <span>{svc.bookingsCount} direct bookings</span>
-                </div>
-
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {svc.deliverables.map((del) => (
-                    <span
-                      key={del}
-                      className="inline-flex items-center gap-1 rounded-md bg-[#FAF9F6] border border-[#E2DED4] px-2 py-0.5 text-[11px] text-[#242521]"
-                    >
-                      <CheckCircle2 className="h-3 w-3 text-[#38765A]" />
-                      {del}
-                    </span>
-                  ))}
                 </div>
               </div>
 
-              <div className="flex flex-row md:flex-col items-center md:items-end justify-between md:justify-center gap-2 border-t md:border-t-0 md:border-l border-[#E2DED4] pt-3 md:pt-0 md:pl-5 shrink-0">
+              <div className="flex flex-row md:flex-col items-center md:items-end justify-between gap-2.5 border-t md:border-t-0 md:border-l border-[#E2DED4] pt-3 md:pt-0 md:pl-5 shrink-0">
                 <div className="flex items-center gap-2">
                   <Button
                     variant="secondary"
                     size="sm"
+                    pill
                     leftIcon={<Edit3 className="h-3.5 w-3.5" />}
                     onClick={() => handleOpenEditModal(svc)}
                   >
@@ -287,6 +273,7 @@ export const WorkerServicesManagerPage: React.FC<
                   <Button
                     variant="outline"
                     size="sm"
+                    pill
                     leftIcon={
                       svc.active ? (
                         <EyeOff className="h-3.5 w-3.5" />
@@ -303,9 +290,9 @@ export const WorkerServicesManagerPage: React.FC<
                 <button
                   type="button"
                   onClick={() => onNavigate(`/p/${profile.slug}`)}
-                  className="text-xs font-semibold text-[#38765A] hover:underline"
+                  className="text-xs font-bold text-[#38765A] hover:underline"
                 >
-                  View on Public Page →
+                  Preview Public Card →
                 </button>
               </div>
             </Card>
@@ -313,51 +300,57 @@ export const WorkerServicesManagerPage: React.FC<
         </div>
       )}
 
-      {/* Create / Edit Service Package Modal */}
+      {/* Open-Skill Create / Edit Modal */}
       <Modal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         title={
-          editingService
-            ? 'Edit Service Package'
-            : 'Publish Service Package (Engine 1)'
+          editingService ? 'Edit Your Offering' : 'Offer Any Skill or Help'
         }
-        subtitle="Standardized offering with transparent INR pricing and locked deliverables."
+        subtitle="Type any skill you have—no fixed categories required."
         maxWidth="lg"
       >
         <form onSubmit={handleSaveService} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase text-[#5A5C56] mb-1">
-              Package Title
+            <label className="block text-sm font-bold text-[#242521] mb-1">
+              What help or service are you offering?
             </label>
             <input
               type="text"
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Complete GST Sales Data Clean-up & Summary Dashboard"
-              className="w-full rounded-lg border border-[#E2DED4] px-3 py-2 text-sm text-[#242521] focus:border-[#38765A] focus:outline-none"
+              placeholder="e.g. Weekend Home-Cooked Bengali Meals / Acoustic Guitar Class"
+              className="w-full rounded-xl border border-[#E2DED4] px-3.5 py-2.5 text-sm text-[#242521] focus:border-[#38765A] focus:outline-none"
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-bold uppercase text-[#5A5C56] mb-1">
-                Category
-              </label>
-              <select
-                value={selectedCatId}
-                onChange={(e) => setSelectedCatId(e.target.value)}
-                className="w-full rounded-lg border border-[#E2DED4] bg-white px-3 py-2 text-sm text-[#242521]"
-              >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+          <div>
+            <label className="block text-sm font-bold text-[#242521] mb-1">
+              Skill / Tag (type anything or pick an optional idea)
+            </label>
+            <input
+              type="text"
+              value={skillTag}
+              onChange={(e) => setSkillTag(e.target.value)}
+              placeholder="e.g. Cooking, Guitar, Excel, Errands, Yoga..."
+              className="w-full rounded-xl border border-[#E2DED4] px-3.5 py-2.5 text-sm text-[#242521] focus:border-[#38765A] focus:outline-none"
+            />
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {QUICK_SKILL_IDEAS.map((idea) => (
+                <button
+                  key={idea}
+                  type="button"
+                  onClick={() => setSkillTag(idea)}
+                  className="rounded-full border border-[#E2DED4] bg-[#FAF9F6] px-2.5 py-1 text-xs font-medium text-[#5A5C56] hover:border-[#38765A] hover:text-[#244E3B]"
+                >
+                  + {idea}
+                </button>
+              ))}
             </div>
+          </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-bold uppercase text-[#5A5C56] mb-1">
                 Work Mode
@@ -365,37 +358,35 @@ export const WorkerServicesManagerPage: React.FC<
               <select
                 value={workMode}
                 onChange={(e) => setWorkMode(e.target.value as WorkMode)}
-                className="w-full rounded-lg border border-[#E2DED4] bg-white px-3 py-2 text-sm text-[#242521]"
+                className="w-full rounded-xl border border-[#E2DED4] bg-white px-3 py-2 text-sm"
               >
-                <option value="REMOTE">Remote (Pan-India)</option>
-                <option value="ONSITE">On-site Local ({worker.city})</option>
-                <option value="HYBRID">Hybrid</option>
+                <option value="HYBRID">Remote &amp; Local</option>
+                <option value="REMOTE">Remote Only</option>
+                <option value="ONSITE">In-Person ({worker.city})</option>
               </select>
             </div>
 
             <div>
               <label className="block text-xs font-bold uppercase text-[#5A5C56] mb-1">
-                Pricing Model
+                Pricing Type
               </label>
               <select
                 value={pricingModel}
                 onChange={(e) =>
                   setPricingModel(e.target.value as PricingModel)
                 }
-                className="w-full rounded-lg border border-[#E2DED4] bg-white px-3 py-2 text-sm text-[#242521]"
+                className="w-full rounded-xl border border-[#E2DED4] bg-white px-3 py-2 text-sm"
               >
-                <option value="FIXED">Fixed Package</option>
-                <option value="HOURLY">Hourly Rate</option>
-                <option value="PER_DAY">Per Day Rate</option>
-                <option value="PER_UNIT">Per Unit / Item</option>
+                <option value="FIXED">Fixed</option>
+                <option value="HOURLY">Per Hour</option>
+                <option value="PER_DAY">Per Day</option>
+                <option value="PER_UNIT">Per Session</option>
               </select>
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold uppercase text-[#5A5C56] mb-1">
-                Package Price (₹ INR)
+                Rate (₹ INR)
               </label>
               <input
                 type="number"
@@ -404,107 +395,48 @@ export const WorkerServicesManagerPage: React.FC<
                 required
                 value={priceInr}
                 onChange={(e) => setPriceInr(Number(e.target.value))}
-                className="w-full rounded-lg border border-[#E2DED4] px-3 py-2 text-sm font-semibold"
+                className="w-full rounded-xl border border-[#E2DED4] px-3 py-2 text-sm font-bold"
               />
             </div>
+          </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold uppercase text-[#5A5C56] mb-1">
-                Turnaround SLA
+                Time / Turnaround
               </label>
               <input
                 type="text"
                 value={turnaroundLabel}
                 onChange={(e) => setTurnaroundLabel(e.target.value)}
-                placeholder="e.g. 24 Hours, 2 Days"
-                className="w-full rounded-lg border border-[#E2DED4] px-3 py-2 text-sm"
+                placeholder="e.g. 2 Hours, Same Day"
+                className="w-full rounded-xl border border-[#E2DED4] px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase text-[#5A5C56] mb-1">
+                What&apos;s Included (comma separated)
+              </label>
+              <input
+                type="text"
+                value={deliverablesRaw}
+                onChange={(e) => setDeliverablesRaw(e.target.value)}
+                className="w-full rounded-xl border border-[#E2DED4] px-3 py-2 text-sm"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase text-[#5A5C56] mb-1">
-              Deliverables List (comma separated)
-            </label>
-            <input
-              type="text"
-              required
-              value={deliverablesRaw}
-              onChange={(e) => setDeliverablesRaw(e.target.value)}
-              className="w-full rounded-lg border border-[#E2DED4] px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase text-[#5A5C56] mb-1">
-              Cancellation Policy
-            </label>
-            <input
-              type="text"
-              value={cancellationPolicy}
-              onChange={(e) => setCancellationPolicy(e.target.value)}
-              className="w-full rounded-lg border border-[#E2DED4] px-3 py-2 text-sm"
-            />
-          </div>
-
-          {activeCategory.attributes.length > 0 && (
-            <div className="rounded-xl border border-[#E2DED4] bg-[#FAF9F6] p-3 space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#38765A]">
-                Category-Specific Attributes ({activeCategory.name})
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {activeCategory.attributes.map((attr) => (
-                  <div key={attr.key}>
-                    <label className="block text-[11px] font-semibold text-[#5A5C56] mb-1">
-                      {attr.label}
-                    </label>
-                    {attr.type === 'select' && attr.options ? (
-                      <select
-                        value={customAttrMap[attr.key] ?? attr.options[0]}
-                        onChange={(e) =>
-                          setCustomAttrMap((prev) => ({
-                            ...prev,
-                            [attr.key]: e.target.value,
-                          }))
-                        }
-                        className="w-full rounded-md border border-[#E2DED4] bg-white px-2 py-1 text-xs"
-                      >
-                        {attr.options.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <input
-                        type={attr.type === 'number' ? 'number' : 'text'}
-                        value={customAttrMap[attr.key] ?? ''}
-                        onChange={(e) =>
-                          setCustomAttrMap((prev) => ({
-                            ...prev,
-                            [attr.key]: e.target.value,
-                          }))
-                        }
-                        placeholder={attr.placeholder || ''}
-                        className="w-full rounded-md border border-[#E2DED4] bg-white px-2 py-1 text-xs"
-                      />
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-bold uppercase text-[#5A5C56] mb-1">
-              Detailed Scope Description
+            <label className="block text-sm font-bold text-[#242521] mb-1">
+              Short Description
             </label>
             <textarea
               rows={3}
               required
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full rounded-lg border border-[#E2DED4] px-3 py-2 text-sm"
+              placeholder="Explain briefly how you help..."
+              className="w-full rounded-xl border border-[#E2DED4] px-3.5 py-2.5 text-sm"
             />
           </div>
 
@@ -516,12 +448,13 @@ export const WorkerServicesManagerPage: React.FC<
             <Button
               type="button"
               variant="outline"
+              pill
               onClick={() => setModalOpen(false)}
             >
               Cancel
             </Button>
-            <Button type="submit">
-              {editingService ? 'Save Package Updates' : 'Publish Package'}
+            <Button type="submit" pill>
+              {editingService ? 'Save Changes' : 'Publish Live'}
             </Button>
           </div>
         </form>
