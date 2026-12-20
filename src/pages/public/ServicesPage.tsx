@@ -13,20 +13,31 @@ import { Card } from '../../components/common/Card';
 import { ServiceListCard } from '../../components/profile/ServiceListCard';
 import { BookingModal } from '../../components/booking/BookingModal';
 import { EscrowPaymentModal } from '../../components/booking/EscrowPaymentModal';
+import { EmptyStateIllustration } from '../../assets/illustrations/HiremeIllustrations';
 
 interface ServicesPageProps {
   onNavigate: (path: string) => void;
   initialQuery?: string;
 }
 
+const OPEN_SKILL_FILTERS = [
+  'All Skills',
+  'Excel & Data',
+  'Figma Design',
+  'Home Cooking',
+  'Organizing',
+  'React Coding',
+  'Event Ops',
+];
+
 export const ServicesPage: React.FC<ServicesPageProps> = ({
   onNavigate,
   initialQuery = '',
 }) => {
-  const { services, categories } = useMarketplace();
+  const { services } = useMarketplace();
 
   const [query, setQuery] = useState(initialQuery);
-  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+  const [selectedTag, setSelectedTag] = useState<string>('All Skills');
   const [selectedTrack, setSelectedTrack] = useState<'ALL' | CategoryTrack>(
     'ALL'
   );
@@ -45,14 +56,24 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({
 
   const filteredServices = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const tagMatch =
+      selectedTag === 'All Skills'
+        ? ''
+        : selectedTag.split('&')[0].trim().toLowerCase();
+
     return services
       .filter((s) => s.active && s.moderationStatus === 'APPROVED')
-      .filter((s) =>
-        selectedCategory === 'ALL' ? true : s.categoryId === selectedCategory
-      )
       .filter((s) => (selectedTrack === 'ALL' ? true : s.track === selectedTrack))
       .filter((s) => (selectedCity === 'ALL' ? true : s.city === selectedCity))
       .filter((s) => s.priceInr <= maxBudget)
+      .filter((s) => {
+        if (!tagMatch) return true;
+        return (
+          s.title.toLowerCase().includes(tagMatch) ||
+          s.categoryName.toLowerCase().includes(tagMatch) ||
+          s.description.toLowerCase().includes(tagMatch)
+        );
+      })
       .filter((s) => {
         if (!q) return true;
         return (
@@ -68,7 +89,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({
   }, [
     services,
     query,
-    selectedCategory,
+    selectedTag,
     selectedTrack,
     selectedCity,
     maxBudget,
@@ -76,7 +97,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({
 
   const resetFilters = () => {
     setQuery('');
-    setSelectedCategory('ALL');
+    setSelectedTag('All Skills');
     setSelectedTrack('ALL');
     setSelectedCity('ALL');
     setMaxBudget(10000);
@@ -84,57 +105,43 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 space-y-6">
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <Badge variant="brand" className="mb-2">
-            Engine 1 · Packaged Services
+            Engine 1 · Ready Offerings
           </Badge>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#242521]">
-            Explore Verified Services
+            Explore Skills &amp; Services
           </h1>
-          <p className="text-sm text-[#5A5C56] mt-1">
-            Fixed-scope packages with transparent INR pricing and escrow
-            protection.
+          <p className="text-sm sm:text-base text-[#5A5C56] mt-1">
+            Book any skill or service directly with transparent pricing and
+            milestone escrow safety.
           </p>
         </div>
         <Button
           variant="outline"
           size="sm"
+          pill
           onClick={() => onNavigate('/tasks')}
         >
-          Need Custom Work? Browse or Post Tasks →
+          Have a Custom Request? Post a Task →
         </Button>
       </div>
 
-      {/* Multi-Filter Control Bar */}
+      {/* Multi-Filter Bar with Open Skill Pills */}
       <Card padding="md" className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-          <div className="md:col-span-2 flex items-center gap-2 rounded-xl border border-[#E2DED4] bg-[#FAF9F6] px-3 py-2">
+          <div className="md:col-span-2 flex items-center gap-2 rounded-full border border-[#E2DED4] bg-[#FAF9F6] px-4 py-2">
             <Search className="h-4 w-4 text-[#38765A] shrink-0" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search service, skill, tool (e.g. Excel, Figma, React)..."
+              placeholder="Search any skill (e.g. Cooking, Excel, Figma, Errands)..."
               className="w-full bg-transparent text-sm text-[#242521] focus:outline-none"
             />
           </div>
-
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            aria-label="Filter by category"
-            className="rounded-xl border border-[#E2DED4] bg-white px-3 py-2 text-sm font-medium text-[#242521]"
-          >
-            <option value="ALL">All Categories</option>
-            {categories
-              .filter((c) => c.active)
-              .map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-          </select>
 
           <select
             value={selectedCity}
@@ -142,28 +149,58 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({
               setSelectedCity(e.target.value as 'ALL' | CityZone)
             }
             aria-label="Filter by city or remote"
-            className="rounded-xl border border-[#E2DED4] bg-white px-3 py-2 text-sm font-medium text-[#242521]"
+            className="rounded-full border border-[#E2DED4] bg-white px-4 py-2 text-sm font-semibold text-[#242521]"
           >
-            <option value="ALL">All Cities &amp; Remote</option>
+            <option value="ALL">All India &amp; Remote</option>
             <option value="Remote">Remote (Pan-India)</option>
             <option value="Kolkata">Kolkata</option>
             <option value="Bengaluru">Bengaluru</option>
             <option value="Pune">Pune</option>
           </select>
+
+          <select
+            value={maxBudget}
+            onChange={(e) => setMaxBudget(Number(e.target.value))}
+            aria-label="Filter by max budget"
+            className="rounded-full border border-[#E2DED4] bg-white px-4 py-2 text-sm font-semibold text-[#242521]"
+          >
+            <option value={10000}>Budget: Any Price</option>
+            <option value={5000}>Up to ₹5,000</option>
+            <option value={2500}>Up to ₹2,500</option>
+            <option value={1500}>Up to ₹1,500</option>
+          </select>
         </div>
 
+        {/* Open-Skill Filter Chips */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E2DED4]">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-[#5A5C56]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-[#5A5C56] mr-1">
               <SlidersHorizontal className="h-3.5 w-3.5 text-[#38765A]" />
-              Track:
+              Skill:
             </span>
+            {OPEN_SKILL_FILTERS.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => setSelectedTag(tag)}
+                className={[
+                  'rounded-full px-3 py-1 text-xs font-bold transition-colors',
+                  selectedTag === tag
+                    ? 'bg-[#38765A] text-white'
+                    : 'bg-[#F0EDE5] text-[#5A5C56] hover:text-[#242521]',
+                ].join(' ')}
+              >
+                {tag}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2">
             {(
               [
-                { id: 'ALL', label: 'All Tracks' },
-                { id: 'DIGITAL', label: 'Digital / Remote' },
-                { id: 'HOME_LOCAL', label: 'Home & Local' },
-                { id: 'BUSINESS_SUPPORT', label: 'Business Ops' },
+                { id: 'ALL', label: 'All' },
+                { id: 'DIGITAL', label: 'Remote' },
+                { id: 'HOME_LOCAL', label: 'Local' },
               ] as const
             ).map((t) => (
               <button
@@ -173,66 +210,46 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({
                 className={[
                   'rounded-full px-3 py-1 text-xs font-semibold transition-colors',
                   selectedTrack === t.id
-                    ? 'bg-[#38765A] text-white'
-                    : 'bg-[#F0EDE5] text-[#5A5C56] hover:text-[#242521]',
+                    ? 'bg-[#242521] text-white'
+                    : 'bg-white border border-[#E2DED4] text-[#5A5C56]',
                 ].join(' ')}
               >
                 {t.label}
               </button>
             ))}
           </div>
-
-          <div className="flex items-center gap-3 text-xs">
-            <span className="inline-flex items-center gap-1 font-semibold text-[#5A5C56]">
-              <Filter className="h-3.5 w-3.5 text-[#38765A]" />
-              Max Budget:
-            </span>
-            <select
-              value={maxBudget}
-              onChange={(e) => setMaxBudget(Number(e.target.value))}
-              aria-label="Filter by max budget"
-              className="rounded-lg border border-[#E2DED4] bg-white px-2.5 py-1 text-xs font-semibold text-[#242521]"
-            >
-              <option value={10000}>Up to ₹10,000</option>
-              <option value={5000}>Up to ₹5,000</option>
-              <option value={2500}>Up to ₹2,500</option>
-              <option value={1500}>Up to ₹1,500</option>
-            </select>
-          </div>
         </div>
       </Card>
 
-      {/* Results Count */}
+      {/* Results Header */}
       <div className="flex items-center justify-between text-xs text-[#5A5C56]">
         <span>
           Showing <strong className="text-[#242521]">{filteredServices.length}</strong>{' '}
-          verified service packages
+          offerings
         </span>
         {(query ||
-          selectedCategory !== 'ALL' ||
+          selectedTag !== 'All Skills' ||
           selectedTrack !== 'ALL' ||
           selectedCity !== 'ALL' ||
           maxBudget < 10000) && (
           <button
             type="button"
             onClick={resetFilters}
-            className="font-semibold text-[#38765A] hover:underline"
+            className="font-bold text-[#38765A] hover:underline"
           >
-            Reset All Filters
+            Reset Filters
           </button>
         )}
       </div>
 
-      {/* Results Grid */}
+      {/* Services Grid with Mockup 1 Dual CTAs */}
       {filteredServices.length === 0 ? (
         <Card surface="sand" className="text-center py-12 space-y-3">
+          <EmptyStateIllustration className="w-28 h-28 mx-auto" />
           <p className="text-base font-bold text-[#242521]">
             No services match your current filters.
           </p>
-          <p className="text-xs text-[#5A5C56]">
-            Try broadening your city zone, budget ceiling, or keyword search.
-          </p>
-          <Button variant="outline" size="sm" onClick={resetFilters}>
+          <Button variant="outline" size="sm" pill onClick={resetFilters}>
             Clear Filters
           </Button>
         </Card>
