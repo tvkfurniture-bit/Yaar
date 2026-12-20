@@ -102,6 +102,22 @@ export interface CustomerAddress {
   isDefault: boolean;
 }
 
+export interface CustomerNotificationPrefs {
+  quotationAlerts: boolean;
+  escrowUpdates: boolean;
+  deliverableAlerts: boolean;
+}
+
+export interface InquiryMessage {
+  id: string;
+  workerId: string;
+  senderId: string;
+  senderName: string;
+  senderRole: UserRole;
+  text: string;
+  createdAt: string;
+}
+
 export interface User {
   id: string;
   personaId: PersonaId;
@@ -117,5 +133,7 @@ export interface User {
   companyName?: string;
   gstin?: string;
   savedAddresses?: CustomerAddress[];
+  preferredPaymentRail?: 'UPI' | 'NETBANKING' | 'CARD';
+  customerNotificationPrefs?: CustomerNotificationPrefs;
   workerProfile?: WorkerProfile;
 }
