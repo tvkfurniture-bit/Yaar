@@ -1,32 +1,20 @@
 import React, { useMemo, useState } from 'react';
 import {
-  AlertTriangle,
-  ArrowDownRight,
   ArrowUpRight,
   CheckCircle2,
-  DollarSign,
-  Eye,
   IndianRupee,
-  PauseCircle,
-  PlayCircle,
-  Scale,
-  ShieldAlert,
-  ShieldCheck,
   TrendingUp,
-  UserCheck,
   Users,
 } from 'lucide-react';
-import {
-  Booking,
-  LedgerEntry,
-  ModerationStatus,
-  ServicePackage,
-  User,
-} from '../../types';
 import { useMarketplace } from '../../context/MarketplaceContext';
 import { formatINR } from '../../utils/currency';
 import { formatShortDate } from '../../utils/date';
-import { Badge, getEscrowBadgeVariant } from '../../components/common/Badge';
+import {
+  Badge,
+  formatBookingStateLabel,
+  getBookingStateBadgeVariant,
+  getEscrowBadgeVariant,
+} from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { Avatar } from '../../components/common/Avatar';
@@ -36,7 +24,12 @@ interface AdminDashboardPageProps {
   onNavigate: (path: string) => void;
 }
 
-type AdminViewTab = 'USERS' | 'SERVICES_MODERATION' | 'LEDGER_AUDIT';
+type AdminViewTab =
+  | 'USERS'
+  | 'SERVICES_MODERATION'
+  | 'TASKS_MODERATION'
+  | 'BOOKINGS_LEDGER'
+  | 'FINANCIAL_SETTLEMENTS';
 
 export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   onNavigate,
@@ -52,13 +45,14 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     config,
     toggleUserSuspended,
     moderateService,
+    moderateTask,
+    releaseAdminPayout,
     updateConfig,
   } = useMarketplace();
 
   const [activeTab, setActiveTab] = useState<AdminViewTab>('USERS');
   const [userRoleFilter, setUserRoleFilter] = useState<string>('ALL');
 
-  // Marketplace KPIs
   const totalGMV = useMemo(
     () => ledger.reduce((sum, item) => sum + item.grossAmountInr, 0),
     [ledger]
@@ -89,6 +83,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
   const pendingKycCount = kycQueue.filter((k) => k.status === 'PENDING').length;
   const openDisputesCount = disputes.filter((d) => d.status === 'OPEN').length;
+  const heldEscrowCount = ledger.filter(
+    (l) => l.status === 'HELD_IN_ESCROW'
+  ).length;
 
   const filteredUsers = useMemo(() => {
     return users.filter((u) => {
@@ -97,10 +94,6 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     });
   }, [users, userRoleFilter]);
 
-  const pendingServices = useMemo(() => {
-    return services.filter((s) => s.moderationStatus === 'PENDING_REVIEW');
-  }, [services]);
-
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -108,12 +101,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-extrabold text-[#242521]">
-              Platform Overview &amp; Marketplace KPIs
+              Platform Overview &amp; Governance
             </h1>
             <Badge variant="brand">Admin Superuser Desk</Badge>
           </div>
           <p className="text-xs sm:text-sm text-[#5A5C56] mt-0.5">
-            Module 10 &amp; 13: Real-time governance over three commercial engines, user accounts, and double-entry settlements.
+            Complete control over users, services &amp; task safety moderation, booking state ledger, and escrow settlements.
           </p>
         </div>
 
@@ -193,20 +186,20 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             {fillRatePercent}%
           </p>
           <p className="mt-0.5 text-[11px] text-[#5A5C56]">
-            Median to first bid: ~18 mins
+            Median to first earning: ~4 hrs
           </p>
         </Card>
       </div>
 
-      {/* Dynamic Commission & City Activation Controls */}
+      {/* Platform Configuration */}
       <Card padding="md" className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2DED4] pb-3">
           <div>
             <h2 className="text-sm font-bold text-[#242521]">
-              Live Engine Configuration Flags
+              Platform Configuration &amp; Feature Flags
             </h2>
             <p className="text-xs text-[#5A5C56]">
-              Adjust platform commission rate (8%–15%) and toggle active physical city clusters.
+              Dynamic commission rules (8%–15%), city-zone activation toggles, and B2B engine controls.
             </p>
           </div>
           <Badge variant="brand">
@@ -233,7 +226,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             </select>
           </div>
 
-          <div className="flex items-center gap-2 pt-4">
+          <div className="flex flex-wrap items-center gap-3 pt-4">
             {(['Kolkata', 'Bengaluru', 'Pune'] as const).map((city) => (
               <label
                 key={city}
@@ -277,19 +270,19 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             <label className="inline-flex items-center gap-1.5 font-semibold text-[#242521] cursor-pointer">
               <input
                 type="checkbox"
-                checked={config.escrowAutoProtect}
+                checked={config.enableB2BWorkforce}
                 onChange={(e) =>
-                  updateConfig({ escrowAutoProtect: e.target.checked })
+                  updateConfig({ enableB2BWorkforce: e.target.checked })
                 }
                 className="rounded accent-[#38765A]"
               />
-              <span>Auto Escrow Lock</span>
+              <span>B2B Workforce Engine</span>
             </label>
           </div>
         </div>
       </Card>
 
-      {/* Main Tabs: User Directory vs Services Moderation vs Ledger Audit */}
+      {/* Main Governance Tabs */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <Tabs<AdminViewTab>
@@ -299,10 +292,24 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               { id: 'USERS', label: 'User Directory', count: users.length },
               {
                 id: 'SERVICES_MODERATION',
-                label: 'Services Approval Queue',
-                count: pendingServices.length,
+                label: 'Services Moderation',
+                count: services.length,
               },
-              { id: 'LEDGER_AUDIT', label: 'Financial Ledger', count: ledger.length },
+              {
+                id: 'TASKS_MODERATION',
+                label: 'Task Moderation',
+                count: tasks.length,
+              },
+              {
+                id: 'BOOKINGS_LEDGER',
+                label: 'Booking State Ledger',
+                count: bookings.length,
+              },
+              {
+                id: 'FINANCIAL_SETTLEMENTS',
+                label: 'Settlements Queue',
+                count: heldEscrowCount,
+              },
             ]}
           />
 
@@ -333,14 +340,14 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     <th className="py-3 px-4">Verification</th>
                     <th className="py-3 px-4">Joined</th>
                     <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4 text-right">Moderation Action</th>
+                    <th className="py-3 px-4 text-right">Moderation</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2DED4] bg-white">
                   {filteredUsers.map((u) => {
                     const profile = u.workerProfile;
                     return (
-                      <tr key={u.id} className="hover:bg-[#FAF9F6] transition-colors">
+                      <tr key={u.id} className="hover:bg-[#FAF9F6]">
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-2.5">
                             <Avatar
@@ -350,8 +357,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                               isOnline={profile?.availability.isOnline}
                             />
                             <div>
-                              <p className="font-bold text-[#242521]">{u.name}</p>
-                              <p className="text-[11px] text-[#5A5C56]">{u.email}</p>
+                              <p className="font-bold text-[#242521]">
+                                {u.name}
+                              </p>
+                              <p className="text-[11px] text-[#5A5C56]">
+                                {u.email}
+                              </p>
                             </div>
                           </div>
                         </td>
@@ -365,7 +376,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                           {profile ? (
                             <Badge
                               variant={
-                                profile.verificationTier === 'CREDENTIALS_CHECKED'
+                                profile.verificationTier ===
+                                'CREDENTIALS_CHECKED'
                                   ? 'info'
                                   : 'brand'
                               }
@@ -405,70 +417,180 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           </Card>
         )}
 
-        {/* TAB 2: SERVICES MODERATION QUEUE */}
+        {/* TAB 2: SERVICES MODERATION */}
         {activeTab === 'SERVICES_MODERATION' && (
-          <div className="space-y-4">
-            {pendingServices.length === 0 ? (
-              <Card surface="sand" className="text-center py-12 text-xs text-[#5A5C56]">
-                <CheckCircle2 className="h-8 w-8 text-[#10B981] mx-auto mb-2" />
-                <p className="text-sm font-bold text-[#242521]">
-                  All service packages are moderated.
-                </p>
-                <p>No listings currently pending review.</p>
+          <div className="space-y-3">
+            {services.map((svc) => (
+              <Card key={svc.id} className="space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="brand">{svc.categoryName}</Badge>
+                      <Badge
+                        variant={
+                          svc.moderationStatus === 'APPROVED'
+                            ? 'success'
+                            : svc.moderationStatus === 'PENDING_REVIEW'
+                              ? 'warning'
+                              : 'error'
+                        }
+                      >
+                        {svc.moderationStatus.replace('_', ' ')}
+                      </Badge>
+                      <span className="text-xs text-[#5A5C56]">
+                        Worker: <strong>{svc.workerName}</strong>
+                      </span>
+                    </div>
+                    <h3 className="text-base font-bold text-[#242521] mt-1">
+                      {svc.title}
+                    </h3>
+                    <p className="text-xs text-[#5A5C56] mt-0.5">
+                      {svc.description}
+                    </p>
+                  </div>
+
+                  <div className="text-left sm:text-right shrink-0">
+                    <p className="text-lg font-extrabold text-[#242521]">
+                      {formatINR(svc.priceInr)}
+                    </p>
+                    <p className="text-xs text-[#5A5C56]">
+                      {svc.pricingModel.replace('_', ' ')}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-[#E2DED4] flex items-center justify-end gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => moderateService(svc.id, 'FLAGGED')}
+                  >
+                    Flag Package
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => moderateService(svc.id, 'APPROVED')}
+                  >
+                    Approve &amp; Publish
+                  </Button>
+                </div>
               </Card>
-            ) : (
-              pendingServices.map((svc) => (
-                <Card key={svc.id} className="space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <Badge variant="brand">{svc.categoryName}</Badge>
-                        <Badge variant="warning">Pending Review</Badge>
-                        <span className="text-xs text-[#5A5C56]">
-                          Worker: <strong>{svc.workerName}</strong>
-                        </span>
-                      </div>
-                      <h3 className="text-base font-bold text-[#242521] mt-1">
-                        {svc.title}
-                      </h3>
-                      <p className="text-xs text-[#5A5C56] mt-0.5">
-                        {svc.description}
-                      </p>
-                    </div>
-
-                    <div className="text-left sm:text-right shrink-0">
-                      <p className="text-lg font-extrabold text-[#242521]">
-                        {formatINR(svc.priceInr)}
-                      </p>
-                      <p className="text-xs text-[#5A5C56]">
-                        {svc.pricingModel.replace('_', ' ')}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="pt-2 border-t border-[#E2DED4] flex items-center justify-end gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => moderateService(svc.id, 'FLAGGED')}
-                    >
-                      Flag for Revision
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => moderateService(svc.id, 'APPROVED')}
-                    >
-                      Approve &amp; Publish Live
-                    </Button>
-                  </div>
-                </Card>
-              ))
-            )}
+            ))}
           </div>
         )}
 
-        {/* TAB 3: LEDGER AUDIT */}
-        {activeTab === 'LEDGER_AUDIT' && (
+        {/* TAB 3: TASK MODERATION QUEUE */}
+        {activeTab === 'TASKS_MODERATION' && (
+          <div className="space-y-3">
+            {tasks.map((t) => (
+              <Card key={t.id} className="space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="brand">{t.categoryName}</Badge>
+                      <Badge
+                        variant={
+                          t.moderationStatus === 'APPROVED'
+                            ? 'success'
+                            : t.moderationStatus === 'PENDING_REVIEW'
+                              ? 'warning'
+                              : 'error'
+                        }
+                      >
+                        {t.moderationStatus.replace('_', ' ')}
+                      </Badge>
+                      <Badge variant="neutral">
+                        {t.workMode} · {t.city}
+                      </Badge>
+                    </div>
+                    <h3 className="text-base font-bold text-[#242521] mt-1">
+                      {t.title}
+                    </h3>
+                    <p className="text-xs text-[#5A5C56] mt-0.5">
+                      {t.description}
+                    </p>
+                    <p className="text-[11px] text-[#5A5C56] mt-1">
+                      Posted by <strong>{t.customerName}</strong> · Safety Flag:{' '}
+                      {t.safetyChecked ? 'Passed' : 'Requires Review'}
+                    </p>
+                  </div>
+
+                  <div className="text-left sm:text-right shrink-0">
+                    <p className="text-lg font-extrabold text-[#242521]">
+                      {formatINR(t.budgetInr)}
+                    </p>
+                    <p className="text-xs text-[#5A5C56]">{t.budgetType}</p>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-[#E2DED4] flex items-center justify-end gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => moderateTask(t.id, 'FLAGGED')}
+                  >
+                    Flag Prohibited
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => moderateTask(t.id, 'APPROVED')}
+                  >
+                    Approve Task
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {/* TAB 4: BOOKING STATE LEDGER */}
+        {activeTab === 'BOOKINGS_LEDGER' && (
+          <Card padding="none" className="overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-[#E2DED4] bg-[#FAF9F6] text-[#5A5C56] uppercase tracking-wider font-bold text-[10px]">
+                    <th className="py-3 px-4">Booking ID</th>
+                    <th className="py-3 px-4">Engagement Title</th>
+                    <th className="py-3 px-4">Customer ➔ Worker</th>
+                    <th className="py-3 px-4">Schedule &amp; Mode</th>
+                    <th className="py-3 px-4">Amount</th>
+                    <th className="py-3 px-4">State</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2DED4] bg-white">
+                  {bookings.map((b) => (
+                    <tr key={b.id} className="hover:bg-[#FAF9F6]">
+                      <td className="py-3 px-4 font-mono font-bold text-[#242521]">
+                        #{b.id.toUpperCase()}
+                      </td>
+                      <td className="py-3 px-4 font-semibold text-[#242521]">
+                        {b.title}
+                      </td>
+                      <td className="py-3 px-4 text-[#5A5C56]">
+                        {b.customerName} ➔ <strong>{b.workerName}</strong>
+                      </td>
+                      <td className="py-3 px-4 text-[#5A5C56]">
+                        {formatShortDate(b.scheduledDate)} ({b.workMode})
+                      </td>
+                      <td className="py-3 px-4 font-bold text-[#242521]">
+                        {formatINR(b.amountInr)}
+                      </td>
+                      <td className="py-3 px-4">
+                        <Badge variant={getBookingStateBadgeVariant(b.state)}>
+                          {formatBookingStateLabel(b.state)}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        )}
+
+        {/* TAB 5: FINANCIAL SETTLEMENTS QUEUE */}
+        {activeTab === 'FINANCIAL_SETTLEMENTS' && (
           <Card padding="none" className="overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
@@ -476,17 +598,17 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   <tr className="border-b border-[#E2DED4] bg-[#FAF9F6] text-[#5A5C56] uppercase tracking-wider font-bold text-[10px]">
                     <th className="py-3 px-4">Invoice #</th>
                     <th className="py-3 px-4">Transaction Scope</th>
-                    <th className="py-3 px-4">Client</th>
-                    <th className="py-3 px-4">Worker</th>
+                    <th className="py-3 px-4">Client ➔ Worker</th>
                     <th className="py-3 px-4">Gross (GMV)</th>
-                    <th className="py-3 px-4">Fee (10%)</th>
+                    <th className="py-3 px-4">Platform Fee</th>
                     <th className="py-3 px-4">Worker Net</th>
                     <th className="py-3 px-4">Escrow State</th>
+                    <th className="py-3 px-4 text-right">Settlement Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2DED4] bg-white">
                   {ledger.map((entry) => (
-                    <tr key={entry.id} className="hover:bg-[#FAF9F6] transition-colors">
+                    <tr key={entry.id} className="hover:bg-[#FAF9F6]">
                       <td className="py-3 px-4 font-mono font-bold text-[#242521]">
                         {entry.invoiceNumber}
                       </td>
@@ -494,10 +616,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                         {entry.bookingTitle}
                       </td>
                       <td className="py-3 px-4 text-[#5A5C56]">
-                        {entry.customerName}
-                      </td>
-                      <td className="py-3 px-4 text-[#5A5C56]">
-                        {entry.workerName}
+                        {entry.customerName} ➔ {entry.workerName}
                       </td>
                       <td className="py-3 px-4 font-bold text-[#242521]">
                         {formatINR(entry.grossAmountInr)}
@@ -512,6 +631,20 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                         <Badge variant={getEscrowBadgeVariant(entry.status)}>
                           {entry.status.replace(/_/g, ' ')}
                         </Badge>
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        {entry.status === 'HELD_IN_ESCROW' ? (
+                          <Button
+                            size="sm"
+                            onClick={() => releaseAdminPayout(entry.id)}
+                          >
+                            Release Payout
+                          </Button>
+                        ) : (
+                          <span className="text-[11px] font-semibold text-[#5A5C56]">
+                            Settled
+                          </span>
+                        )}
                       </td>
                     </tr>
                   ))}
