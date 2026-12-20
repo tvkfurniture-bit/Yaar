@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  AlertCircle,
   CheckCircle2,
   Clock,
   Edit3,
@@ -8,14 +7,8 @@ import {
   EyeOff,
   Package,
   PlusCircle,
-  Sparkles,
 } from 'lucide-react';
-import {
-  CategoryDefinition,
-  PricingModel,
-  ServicePackage,
-  WorkMode,
-} from '../../types';
+import { PricingModel, ServicePackage, WorkMode } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { useMarketplace } from '../../context/MarketplaceContext';
 import { formatINR } from '../../utils/currency';
@@ -37,10 +30,10 @@ export const WorkerServicesManagerPage: React.FC<
     services,
     categories,
     createService,
+    updateService,
     toggleServiceActive,
   } = useMarketplace();
 
-  // Active worker profile
   const worker = useMemo(() => {
     if (currentUser?.workerProfile) return currentUser;
     return users.find((u) => u.id === 'user-priya') ?? users[0];
@@ -48,17 +41,21 @@ export const WorkerServicesManagerPage: React.FC<
 
   const profile = worker?.workerProfile;
 
-  // Worker's own services
   const myServices = useMemo(
     () => (worker ? services.filter((s) => s.workerId === worker.id) : []),
     [services, worker]
   );
 
-  // New Service Modal state
-  const [createModalOpen, setCreateModalOpen] = useState(false);
+  // Shared Create / Edit Modal state
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingService, setEditingService] = useState<ServicePackage | null>(
+    null
+  );
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [selectedCatId, setSelectedCatId] = useState(categories[0]?.id ?? 'cat-data');
+  const [selectedCatId, setSelectedCatId] = useState(
+    categories[0]?.id ?? 'cat-data'
+  );
   const [pricingModel, setPricingModel] = useState<PricingModel>('FIXED');
   const [priceInr, setPriceInr] = useState<number>(1200);
   const [turnaroundLabel, setTurnaroundLabel] = useState('24 Hours');
@@ -70,7 +67,9 @@ export const WorkerServicesManagerPage: React.FC<
   );
   const [workMode, setWorkMode] = useState<WorkMode>('REMOTE');
   const [coverImageUrl, setCoverImageUrl] = useState('');
-  const [customAttrMap, setCustomAttrMap] = useState<Record<string, string>>({});
+  const [customAttrMap, setCustomAttrMap] = useState<Record<string, string>>(
+    {}
+  );
   const [error, setError] = useState('');
 
   const activeCategory = useMemo(
@@ -89,6 +88,7 @@ export const WorkerServicesManagerPage: React.FC<
   }
 
   const handleOpenCreateModal = () => {
+    setEditingService(null);
     setTitle('');
     setDescription('');
     setSelectedCatId(categories[0]?.id ?? 'cat-data');
@@ -103,13 +103,32 @@ export const WorkerServicesManagerPage: React.FC<
     setCoverImageUrl('');
     setCustomAttrMap({});
     setError('');
-    setCreateModalOpen(true);
+    setModalOpen(true);
   };
 
-  const handlePublishService = (e: React.FormEvent) => {
+  const handleOpenEditModal = (svc: ServicePackage) => {
+    setEditingService(svc);
+    setTitle(svc.title);
+    setDescription(svc.description);
+    setSelectedCatId(svc.categoryId);
+    setPricingModel(svc.pricingModel);
+    setPriceInr(svc.priceInr);
+    setTurnaroundLabel(svc.turnaroundLabel);
+    setDeliverablesRaw(svc.deliverables.join(', '));
+    setCancellationPolicy(svc.cancellationPolicy);
+    setWorkMode(svc.workMode);
+    setCoverImageUrl(svc.coverImageUrl);
+    setCustomAttrMap({ ...svc.customAttributes });
+    setError('');
+    setModalOpen(true);
+  };
+
+  const handleSaveService = (e: React.FormEvent) => {
     e.preventDefault();
     if (title.trim().length < 5 || description.trim().length < 15) {
-      setError('Please provide a complete title and descriptive service summary.');
+      setError(
+        'Please provide a complete title and descriptive service summary.'
+      );
       return;
     }
 
@@ -118,15 +137,16 @@ export const WorkerServicesManagerPage: React.FC<
       .map((d) => d.trim())
       .filter(Boolean);
 
-    createService({
-      workerId: worker.id,
-      workerName: worker.name,
-      workerSlug: profile.slug,
+    const safeSvgBanner = `data:image/svg+xml,${encodeURIComponent(
+      `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 280'><rect width='600' height='280' fill='%23EBF3EF'/><text x='36' y='140' fill='%23242521' font-family='sans-serif' font-weight='800' font-size='22'>${title.trim().slice(0, 32)}</text><text x='36' y='175' fill='%2338765A' font-family='sans-serif' font-weight='700' font-size='14'>${activeCategory.name}</text></svg>`
+    )}`;
+
+    const payload = {
       categoryId: activeCategory.id,
       categoryName: activeCategory.name,
       track: activeCategory.track,
       workMode,
-      city: workMode === 'REMOTE' ? 'Remote' : worker.city,
+      city: workMode === 'REMOTE' ? ('Remote' as const) : worker.city,
       title: title.trim(),
       description: description.trim(),
       pricingModel,
@@ -136,26 +156,34 @@ export const WorkerServicesManagerPage: React.FC<
         deliverables.length > 0 ? deliverables : ['Standard package delivery'],
       cancellationPolicy: cancellationPolicy.trim(),
       customAttributes: customAttrMap,
-      active: true,
-      moderationStatus: 'APPROVED',
-      coverImageUrl:
-        coverImageUrl.trim() ||
-        'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=600&q=80',
-    });
+      coverImageUrl: coverImageUrl.trim() || safeSvgBanner,
+    };
 
-    setCreateModalOpen(false);
+    if (editingService) {
+      updateService(editingService.id, payload);
+    } else {
+      createService({
+        ...payload,
+        workerId: worker.id,
+        workerName: worker.name,
+        workerSlug: profile.slug,
+        active: true,
+        moderationStatus: 'APPROVED',
+      });
+    }
+
+    setModalOpen(false);
   };
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-[#242521]">
             My Service Packages Catalog
           </h1>
           <p className="text-xs sm:text-sm text-[#5A5C56] mt-0.5">
-            Engine 1: Pre-packaged outcomes clients can book directly with locked scope and upfront escrow.
+            Engine 1: Publish, edit, or pause pre-packaged outcomes clients can book with locked scope.
           </p>
         </div>
 
@@ -167,7 +195,6 @@ export const WorkerServicesManagerPage: React.FC<
         </Button>
       </div>
 
-      {/* Services List */}
       {myServices.length === 0 ? (
         <Card surface="sand" className="text-center py-12 space-y-3">
           <Package className="h-8 w-8 text-[#5A5C56] mx-auto" />
@@ -192,7 +219,9 @@ export const WorkerServicesManagerPage: React.FC<
               <div className="space-y-2 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="brand">{svc.categoryName}</Badge>
-                  <Badge variant={svc.workMode === 'REMOTE' ? 'info' : 'warning'}>
+                  <Badge
+                    variant={svc.workMode === 'REMOTE' ? 'info' : 'warning'}
+                  >
                     {svc.workMode} · {svc.city}
                   </Badge>
                   <Badge
@@ -245,22 +274,31 @@ export const WorkerServicesManagerPage: React.FC<
                 </div>
               </div>
 
-              {/* Status and Action Buttons */}
               <div className="flex flex-row md:flex-col items-center md:items-end justify-between md:justify-center gap-2 border-t md:border-t-0 md:border-l border-[#E2DED4] pt-3 md:pt-0 md:pl-5 shrink-0">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  leftIcon={
-                    svc.active ? (
-                      <EyeOff className="h-3.5 w-3.5" />
-                    ) : (
-                      <Eye className="h-3.5 w-3.5" />
-                    )
-                  }
-                  onClick={() => toggleServiceActive(svc.id)}
-                >
-                  {svc.active ? 'Pause Listing' : 'Make Active'}
-                </Button>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leftIcon={<Edit3 className="h-3.5 w-3.5" />}
+                    onClick={() => handleOpenEditModal(svc)}
+                  >
+                    Edit
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    leftIcon={
+                      svc.active ? (
+                        <EyeOff className="h-3.5 w-3.5" />
+                      ) : (
+                        <Eye className="h-3.5 w-3.5" />
+                      )
+                    }
+                    onClick={() => toggleServiceActive(svc.id)}
+                  >
+                    {svc.active ? 'Pause' : 'Activate'}
+                  </Button>
+                </div>
 
                 <button
                   type="button"
@@ -275,15 +313,19 @@ export const WorkerServicesManagerPage: React.FC<
         </div>
       )}
 
-      {/* Publish Service Package Wizard Modal */}
+      {/* Create / Edit Service Package Modal */}
       <Modal
-        isOpen={createModalOpen}
-        onClose={() => setCreateModalOpen(false)}
-        title="Publish Service Package (Engine 1)"
-        subtitle="Create a standardized offering with fixed pricing and clear deliverables."
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={
+          editingService
+            ? 'Edit Service Package'
+            : 'Publish Service Package (Engine 1)'
+        }
+        subtitle="Standardized offering with transparent INR pricing and locked deliverables."
         maxWidth="lg"
       >
-        <form onSubmit={handlePublishService} className="space-y-4">
+        <form onSubmit={handleSaveService} className="space-y-4">
           <div>
             <label className="block text-xs font-bold uppercase text-[#5A5C56] mb-1">
               Package Title
@@ -337,7 +379,9 @@ export const WorkerServicesManagerPage: React.FC<
               </label>
               <select
                 value={pricingModel}
-                onChange={(e) => setPricingModel(e.target.value as PricingModel)}
+                onChange={(e) =>
+                  setPricingModel(e.target.value as PricingModel)
+                }
                 className="w-full rounded-lg border border-[#E2DED4] bg-white px-3 py-2 text-sm text-[#242521]"
               >
                 <option value="FIXED">Fixed Package</option>
@@ -387,12 +431,22 @@ export const WorkerServicesManagerPage: React.FC<
               required
               value={deliverablesRaw}
               onChange={(e) => setDeliverablesRaw(e.target.value)}
-              placeholder="e.g. Deduplicated sheet, Executive summary, 1 revision"
               className="w-full rounded-lg border border-[#E2DED4] px-3 py-2 text-sm"
             />
           </div>
 
-          {/* Dynamic Category Attribute Rendering */}
+          <div>
+            <label className="block text-xs font-bold uppercase text-[#5A5C56] mb-1">
+              Cancellation Policy
+            </label>
+            <input
+              type="text"
+              value={cancellationPolicy}
+              onChange={(e) => setCancellationPolicy(e.target.value)}
+              className="w-full rounded-lg border border-[#E2DED4] px-3 py-2 text-sm"
+            />
+          </div>
+
           {activeCategory.attributes.length > 0 && (
             <div className="rounded-xl border border-[#E2DED4] bg-[#FAF9F6] p-3 space-y-2">
               <p className="text-xs font-bold uppercase tracking-wider text-[#38765A]">
@@ -450,20 +504,6 @@ export const WorkerServicesManagerPage: React.FC<
               required
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Clearly state what is included, prerequisite client files, and revision boundaries..."
-              className="w-full rounded-lg border border-[#E2DED4] px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase text-[#5A5C56] mb-1">
-              Cover Image URL (optional)
-            </label>
-            <input
-              type="url"
-              value={coverImageUrl}
-              onChange={(e) => setCoverImageUrl(e.target.value)}
-              placeholder="https://..."
               className="w-full rounded-lg border border-[#E2DED4] px-3 py-2 text-sm"
             />
           </div>
@@ -476,11 +516,13 @@ export const WorkerServicesManagerPage: React.FC<
             <Button
               type="button"
               variant="outline"
-              onClick={() => setCreateModalOpen(false)}
+              onClick={() => setModalOpen(false)}
             >
               Cancel
             </Button>
-            <Button type="submit">Publish Package</Button>
+            <Button type="submit">
+              {editingService ? 'Save Package Updates' : 'Publish Package'}
+            </Button>
           </div>
         </form>
       </Modal>
