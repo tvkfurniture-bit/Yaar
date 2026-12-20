@@ -37,22 +37,22 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         {
           label: 'Command',
           path: '/worker/dashboard',
-          icon: <LayoutDashboard className="h-5 w-5" />,
+          icon: <LayoutDashboard className="h-4 w-4" />,
         },
         {
           label: 'Tasks',
           path: '/worker/tasks',
-          icon: <Briefcase className="h-5 w-5" />,
+          icon: <Briefcase className="h-4 w-4" />,
         },
         {
           label: 'Bookings',
           path: '/worker/bookings',
-          icon: <CalendarCheck className="h-5 w-5" />,
+          icon: <CalendarCheck className="h-4 w-4" />,
         },
         {
           label: 'Earnings',
           path: '/worker/earnings',
-          icon: <IndianRupee className="h-5 w-5" />,
+          icon: <IndianRupee className="h-4 w-4" />,
         },
       ];
     }
@@ -65,22 +65,22 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         {
           label: 'Portal',
           path: '/customer/dashboard',
-          icon: <LayoutDashboard className="h-5 w-5" />,
+          icon: <LayoutDashboard className="h-4 w-4" />,
         },
         {
           label: 'Talent',
           path: '/workers',
-          icon: <Users className="h-5 w-5" />,
+          icon: <Users className="h-4 w-4" />,
         },
         {
           label: 'Post Task',
           path: '/customer/post-task',
-          icon: <PlusCircle className="h-5 w-5" />,
+          icon: <PlusCircle className="h-4 w-4" />,
         },
         {
           label: 'Bookings',
           path: '/customer/bookings',
-          icon: <CalendarCheck className="h-5 w-5" />,
+          icon: <CalendarCheck className="h-4 w-4" />,
         },
       ];
     }
@@ -90,52 +90,52 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         {
           label: 'KPIs',
           path: '/admin',
-          icon: <LayoutDashboard className="h-5 w-5" />,
+          icon: <LayoutDashboard className="h-4 w-4" />,
         },
         {
           label: 'Taxonomy',
           path: '/admin/taxonomy',
-          icon: <Tags className="h-5 w-5" />,
+          icon: <Tags className="h-4 w-4" />,
         },
         {
           label: 'KYC',
           path: '/admin/verification',
-          icon: <ShieldCheck className="h-5 w-5" />,
+          icon: <ShieldCheck className="h-4 w-4" />,
         },
         {
           label: 'Disputes',
           path: '/admin/disputes',
-          icon: <Scale className="h-5 w-5" />,
+          icon: <Scale className="h-4 w-4" />,
         },
       ];
     }
 
     return [
-      { label: 'Home', path: '/', icon: <Home className="h-5 w-5" /> },
+      { label: 'Home', path: '/', icon: <Home className="h-4 w-4" /> },
       {
         label: 'Services',
         path: '/services',
-        icon: <Compass className="h-5 w-5" />,
+        icon: <Compass className="h-4 w-4" />,
       },
       {
-        label: 'Workers',
+        label: 'People',
         path: '/workers',
-        icon: <Users className="h-5 w-5" />,
+        icon: <Users className="h-4 w-4" />,
       },
       {
         label: 'Tasks',
         path: '/tasks',
-        icon: <Briefcase className="h-5 w-5" />,
+        icon: <Briefcase className="h-4 w-4" />,
       },
     ];
   })();
 
   return (
     <nav
-      aria-label="Mobile bottom navigation"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E2DED4] px-2 py-1.5"
+      aria-label="Mobile floating navigation dock"
+      className="md:hidden fixed bottom-3 inset-x-3 z-40 mx-auto max-w-md"
     >
-      <div className="grid grid-cols-4 gap-1">
+      <div className="grid grid-cols-4 gap-1 rounded-full bg-[#242521]/95 backdrop-blur-md p-1.5 shadow-2xl border border-white/10">
         {items.map((item) => {
           const active = currentPath === item.path;
           return (
@@ -144,10 +144,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               type="button"
               onClick={() => onNavigate(item.path)}
               className={[
-                'flex flex-col items-center justify-center rounded-xl py-1.5 text-[11px] font-semibold transition-colors',
+                'flex flex-col items-center justify-center rounded-full py-2 px-1 text-[10px] font-bold transition-all',
                 active
-                  ? 'bg-[#EBF3EF] text-[#38765A]'
-                  : 'text-[#5A5C56] hover:text-[#242521]',
+                  ? 'bg-[#38765A] text-white shadow-sm'
+                  : 'text-white/70 hover:text-white',
               ].join(' ')}
             >
               {item.icon}
