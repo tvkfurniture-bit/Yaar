@@ -1,5 +1,15 @@
 import { ServicePackage } from '../types';
 
+function makeServiceBannerSvg(
+  label: string,
+  subtitle: string,
+  bgHex: string,
+  accentHex: string
+): string {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 280'><rect width='600' height='280' fill='${bgHex}'/><circle cx='540' cy='40' r='90' fill='${accentHex}' opacity='0.12'/><circle cx='70' cy='250' r='70' fill='${accentHex}' opacity='0.08'/><rect x='36' y='110' width='320' height='14' rx='7' fill='${accentHex}' opacity='0.22'/><rect x='36' y='136' width='220' height='10' rx='5' fill='${accentHex}' opacity='0.14'/><text x='36' y='198' fill='%23242521' font-family='sans-serif' font-weight='800' font-size='22'>${label}</text><text x='36' y='224' fill='%235A5C56' font-family='sans-serif' font-weight='600' font-size='14'>${subtitle}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
 export const MOCK_SERVICES: ServicePackage[] = [
   {
     id: 'svc-1',
@@ -31,8 +41,12 @@ export const MOCK_SERVICES: ServicePackage[] = [
     moderationStatus: 'APPROVED',
     rating: 4.9,
     bookingsCount: 28,
-    coverImageUrl:
-      'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=600&q=80',
+    coverImageUrl: makeServiceBannerSvg(
+      'Excel & GST Data Clean-up',
+      '5,000 Rows · Automated Pivots',
+      '#EBF3EF',
+      '#38765A'
+    ),
     createdAt: '2025-02-10',
   },
   {
@@ -65,8 +79,12 @@ export const MOCK_SERVICES: ServicePackage[] = [
     moderationStatus: 'APPROVED',
     rating: 5.0,
     bookingsCount: 41,
-    coverImageUrl:
-      'https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?auto=format&fit=crop&w=600&q=80',
+    coverImageUrl: makeServiceBannerSvg(
+      'D2C Figma Design System',
+      'Desktop + Mobile · Dev Handoff',
+      '#EFF6FF',
+      '#2563EB'
+    ),
     createdAt: '2025-01-24',
   },
   {
@@ -99,8 +117,12 @@ export const MOCK_SERVICES: ServicePackage[] = [
     moderationStatus: 'APPROVED',
     rating: 4.85,
     bookingsCount: 64,
-    coverImageUrl:
-      'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=600&q=80',
+    coverImageUrl: makeServiceBannerSvg(
+      'Home & Kitchen Reset',
+      'On-Site Pune · Complete Kit',
+      '#FEF3C7',
+      '#D97706'
+    ),
     createdAt: '2025-01-15',
   },
   {
@@ -132,8 +154,12 @@ export const MOCK_SERVICES: ServicePackage[] = [
     moderationStatus: 'APPROVED',
     rating: 4.95,
     bookingsCount: 19,
-    coverImageUrl:
-      'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=600&q=80',
+    coverImageUrl: makeServiceBannerSvg(
+      'React & TypeScript UI',
+      'Tailwind CSS · Production PR',
+      '#F0EDE5',
+      '#38765A'
+    ),
     createdAt: '2025-02-02',
   },
   {
@@ -164,8 +190,12 @@ export const MOCK_SERVICES: ServicePackage[] = [
     moderationStatus: 'PENDING_REVIEW',
     rating: 4.9,
     bookingsCount: 11,
-    coverImageUrl:
-      'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=600&q=80',
+    coverImageUrl: makeServiceBannerSvg(
+      'Event Registration Ops',
+      'Kolkata On-Site · QR Check-in',
+      '#EBF3EF',
+      '#244E3B'
+    ),
     createdAt: '2025-05-09',
   },
 ];
