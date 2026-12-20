@@ -1,22 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Clock,
   IndianRupee,
-  Lock,
-  MapPin,
   PlusCircle,
   ShieldAlert,
   ShieldCheck,
-  Users,
 } from 'lucide-react';
 import {
-  CategoryDefinition,
   CityZone,
-  MarketplaceTask,
   SlotBlockName,
   TaskBudgetType,
   TaskScheduleType,
@@ -55,25 +49,34 @@ export const PostTaskWizardPage: React.FC<PostTaskWizardPageProps> = ({
 
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
 
+  const activeCategories = useMemo(
+    () => categories.filter((c) => c.active),
+    [categories]
+  );
+
   // Step 1: Category & Scope
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [selectedCatId, setSelectedCatId] = useState(
-    categories[0]?.id ?? 'cat-data'
+    activeCategories[0]?.id ?? 'cat-data'
   );
   const [workMode, setWorkMode] = useState<WorkMode>('REMOTE');
   const [skillsRaw, setSkillsRaw] = useState('Excel, Data Cleaning');
+  const [customAttrMap, setCustomAttrMap] = useState<Record<string, string>>(
+    {}
+  );
 
   // Step 2: Location & Timing
   const [city, setCity] = useState<CityZone>('Remote');
   const [areaLabel, setAreaLabel] = useState('Pan-India Remote');
-  const [scheduleType, setScheduleType] = useState<TaskScheduleType>('SCHEDULED');
+  const [scheduleType, setScheduleType] =
+    useState<TaskScheduleType>('SCHEDULED');
   const upcomingDates = useMemo(() => getUpcomingDates(7), []);
   const [scheduledDate, setScheduledDate] = useState<string>(
     upcomingDates[1] ?? upcomingDates[0]
   );
   const [slotBlock, setSlotBlock] = useState<SlotBlockName>('morning');
-  const [durationDays, setDurationDays] = useState<number>(1);
+  const [durationDays] = useState<number>(1);
 
   // Step 3: Budget & Headcount
   const [budgetType, setBudgetType] = useState<TaskBudgetType>('FIXED');
@@ -83,16 +86,17 @@ export const PostTaskWizardPage: React.FC<PostTaskWizardPageProps> = ({
 
   // Step 4: Safety & Compliance Check
   const [safetyChecked, setSafetyChecked] = useState(false);
-  const [error, setError] = useState('');
 
   const activeCategory = useMemo(
-    () => categories.find((c) => c.id === selectedCatId) ?? categories[0],
-    [categories, selectedCatId]
+    () =>
+      activeCategories.find((c) => c.id === selectedCatId) ??
+      activeCategories[0] ??
+      categories[0],
+    [activeCategories, categories, selectedCatId]
   );
 
   const econ = calculateUnitEconomics(budgetInr, config.commissionRate);
 
-  // Safety scan for prohibited activities
   const safetyWarning = useMemo(() => {
     const combined = `${title} ${description}`.toLowerCase();
     const hit = PROHIBITED_KEYWORDS.find((kw) => combined.includes(kw));
@@ -102,10 +106,16 @@ export const PostTaskWizardPage: React.FC<PostTaskWizardPageProps> = ({
     return null;
   }, [title, description]);
 
-  const canProceedStep1 = title.trim().length >= 8 && description.trim().length >= 15;
+  const canProceedStep1 =
+    title.trim().length >= 8 && description.trim().length >= 15;
   const canProceedStep2 = Boolean(scheduledDate && areaLabel.trim());
   const canProceedStep3 = budgetInr >= 100 && headcountRequired >= 1;
   const canPublish = safetyChecked && !safetyWarning;
+
+  const handleCategoryChange = (nextCatId: string) => {
+    setSelectedCatId(nextCatId);
+    setCustomAttrMap({});
+  };
 
   const handlePublish = () => {
     if (!currentUser) {
@@ -117,7 +127,7 @@ export const PostTaskWizardPage: React.FC<PostTaskWizardPageProps> = ({
       .map((s) => s.trim())
       .filter(Boolean);
 
-    const newTask = postTask({
+    postTask({
       customerId: currentUser?.id ?? 'user-rahul',
       customerName:
         currentUser?.companyName || currentUser?.name || 'Rahul Sen (Customer)',
@@ -138,7 +148,7 @@ export const PostTaskWizardPage: React.FC<PostTaskWizardPageProps> = ({
       budgetInr: Math.round(budgetInr),
       headcountRequired,
       skillsRequired: skills.length > 0 ? skills : ['General Support'],
-      customAttributes: {},
+      customAttributes: customAttrMap,
       safetyChecked: true,
     });
 
@@ -147,7 +157,6 @@ export const PostTaskWizardPage: React.FC<PostTaskWizardPageProps> = ({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      {/* Header */}
       <div>
         <button
           type="button"
@@ -170,7 +179,7 @@ export const PostTaskWizardPage: React.FC<PostTaskWizardPageProps> = ({
         </div>
       </div>
 
-      {/* Wizard Progress Stepper */}
+      {/* Stepper */}
       <div className="grid grid-cols-5 gap-2 border-b border-[#E2DED4] pb-4">
         {[
           { num: 1, label: 'Scope' },
@@ -202,7 +211,7 @@ export const PostTaskWizardPage: React.FC<PostTaskWizardPageProps> = ({
         ))}
       </div>
 
-      {/* STEP 1: Category & Scope */}
+      {/* STEP 1: Category, Scope & Dynamic Category Attributes */}
       {step === 1 && (
         <Card className="space-y-4">
           <div className="flex items-center gap-2 border-b border-[#E2DED4] pb-3">
@@ -221,7 +230,7 @@ export const PostTaskWizardPage: React.FC<PostTaskWizardPageProps> = ({
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Clean 5,000 messy rows of sales data in Excel or On-site event badge coordinator"
+                placeholder="e.g. Clean 5,000 messy rows of sales data in Excel"
                 className="w-full rounded-lg border border-[#E2DED4] px-3 py-2 text-sm text-[#242521] focus:border-[#38765A] focus:outline-none"
               />
             </div>
@@ -233,10 +242,10 @@ export const PostTaskWizardPage: React.FC<PostTaskWizardPageProps> = ({
                 </label>
                 <select
                   value={selectedCatId}
-                  onChange={(e) => setSelectedCatId(e.target.value)}
+                  onChange={(e) => handleCategoryChange(e.target.value)}
                   className="w-full rounded-lg border border-[#E2DED4] bg-white px-3 py-2 text-sm text-[#242521]"
                 >
-                  {categories.map((c) => (
+                  {activeCategories.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
                     </option>
@@ -268,6 +277,55 @@ export const PostTaskWizardPage: React.FC<PostTaskWizardPageProps> = ({
                 </select>
               </div>
             </div>
+
+            {/* Module 03: Dynamic Category Attributes */}
+            {activeCategory && activeCategory.attributes.length > 0 && (
+              <div className="rounded-xl border border-[#38765A]/20 bg-[#EBF3EF]/50 p-3.5 space-y-2.5">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#244E3B]">
+                  {activeCategory.name} Specifications
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {activeCategory.attributes.map((attr) => (
+                    <div key={attr.key}>
+                      <label className="block text-[11px] font-semibold text-[#242521] mb-1">
+                        {attr.label}
+                      </label>
+                      {attr.type === 'select' && attr.options ? (
+                        <select
+                          value={customAttrMap[attr.key] ?? attr.options[0]}
+                          onChange={(e) =>
+                            setCustomAttrMap((prev) => ({
+                              ...prev,
+                              [attr.key]: e.target.value,
+                            }))
+                          }
+                          className="w-full rounded-lg border border-[#E2DED4] bg-white px-2.5 py-1.5 text-xs"
+                        >
+                          {attr.options.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          type={attr.type === 'number' ? 'number' : 'text'}
+                          value={customAttrMap[attr.key] ?? ''}
+                          onChange={(e) =>
+                            setCustomAttrMap((prev) => ({
+                              ...prev,
+                              [attr.key]: e.target.value,
+                            }))
+                          }
+                          placeholder={attr.placeholder || ''}
+                          className="w-full rounded-lg border border-[#E2DED4] bg-white px-2.5 py-1.5 text-xs"
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-bold uppercase text-[#5A5C56] mb-1">
@@ -389,7 +447,9 @@ export const PostTaskWizardPage: React.FC<PostTaskWizardPageProps> = ({
                 </label>
                 <select
                   value={slotBlock}
-                  onChange={(e) => setSlotBlock(e.target.value as SlotBlockName)}
+                  onChange={(e) =>
+                    setSlotBlock(e.target.value as SlotBlockName)
+                  }
                   className="w-full rounded-lg border border-[#E2DED4] bg-white px-3 py-2 text-sm capitalize"
                 >
                   <option value="morning">Morning (9 AM–1 PM)</option>
@@ -433,7 +493,9 @@ export const PostTaskWizardPage: React.FC<PostTaskWizardPageProps> = ({
                 </label>
                 <select
                   value={budgetType}
-                  onChange={(e) => setBudgetType(e.target.value as TaskBudgetType)}
+                  onChange={(e) =>
+                    setBudgetType(e.target.value as TaskBudgetType)
+                  }
                   className="w-full rounded-lg border border-[#E2DED4] bg-white px-3 py-2 text-sm"
                 >
                   <option value="FIXED">Fixed Task Budget</option>
@@ -482,10 +544,11 @@ export const PostTaskWizardPage: React.FC<PostTaskWizardPageProps> = ({
                 onChange={(e) => setIsBusinessShift(e.target.checked)}
                 className="h-4 w-4 rounded accent-[#38765A]"
               />
-              <span>Tag as B2B Business Workforce Shift (GST invoice enabled)</span>
+              <span>
+                Tag as B2B Business Workforce Shift (GST invoice enabled)
+              </span>
             </label>
 
-            {/* Transparent Economics Breakdown */}
             <div className="rounded-xl border border-[#38765A]/20 bg-[#EBF3EF] p-3.5 text-xs space-y-1">
               <div className="flex items-center gap-1.5 font-bold text-[#244E3B]">
                 <ShieldCheck className="h-4 w-4 text-[#38765A]" />
@@ -498,7 +561,9 @@ export const PostTaskWizardPage: React.FC<PostTaskWizardPageProps> = ({
                 </span>
               </div>
               <div className="flex justify-between text-[#5A5C56]">
-                <span>HIREME Protection &amp; Platform Fee (10%):</span>
+                <span>
+                  HIREME Protection &amp; Platform Fee ({econ.commissionPercent}%):
+                </span>
                 <span>{formatINR(econ.platformFee)}</span>
               </div>
               <div className="flex justify-between text-[#38765A] font-semibold pt-1 border-t border-[#38765A]/15">
@@ -549,10 +614,18 @@ export const PostTaskWizardPage: React.FC<PostTaskWizardPageProps> = ({
                 HIREME Community Guidelines &amp; Charter Rules:
               </p>
               <ul className="space-y-1 list-disc list-inside">
-                <li>No cash delivery, physical hazardous labor, or prohibited services.</li>
-                <li>Customer funds are held in mock escrow and released only upon your milestone approval.</li>
-                <li>Worker safety check-ins and emergency contacts are monitored on physical on-site shifts.</li>
-                <li>All messaging, file handoffs, and revisions occur within HIREME.</li>
+                <li>
+                  No cash delivery, physical hazardous labor, or prohibited
+                  services.
+                </li>
+                <li>
+                  Customer funds are held in mock escrow and released only upon
+                  your milestone approval.
+                </li>
+                <li>
+                  Worker safety check-ins and emergency contacts are monitored on
+                  physical on-site shifts.
+                </li>
               </ul>
             </div>
 
@@ -564,7 +637,8 @@ export const PostTaskWizardPage: React.FC<PostTaskWizardPageProps> = ({
                 className="h-4 w-4 mt-0.5 rounded accent-[#38765A]"
               />
               <span className="text-xs font-semibold text-[#242521] leading-relaxed">
-                I confirm this task complies with Indian laws and the HIREME Worker Protection Charter.
+                I confirm this task complies with Indian laws and the HIREME
+                Worker Protection Charter.
               </span>
             </label>
           </div>
@@ -594,7 +668,7 @@ export const PostTaskWizardPage: React.FC<PostTaskWizardPageProps> = ({
             </h2>
           </div>
 
-          <div className="rounded-xl border border-[#E2DED4] bg-[#FAF9F6] p-4 space-y-2 text-xs">
+          <div className="rounded-xl border border-[#E2DED4] bg-[#FAF9F6] p-4 space-y-2.5 text-xs">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="brand">{activeCategory.name}</Badge>
               <Badge variant={workMode === 'REMOTE' ? 'info' : 'warning'}>
@@ -603,24 +677,35 @@ export const PostTaskWizardPage: React.FC<PostTaskWizardPageProps> = ({
               {isBusinessShift && <Badge variant="warning">B2B Shift</Badge>}
             </div>
 
-            <h3 className="text-base font-bold text-[#242521] pt-1">
-              {title}
-            </h3>
-            <p className="text-[#5A5C56] leading-relaxed">
-              {description}
-            </p>
+            <h3 className="text-base font-bold text-[#242521] pt-1">{title}</h3>
+            <p className="text-[#5A5C56] leading-relaxed">{description}</p>
+
+            {Object.keys(customAttrMap).length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {Object.entries(customAttrMap).map(([k, v]) => (
+                  <span
+                    key={k}
+                    className="rounded-md bg-white border border-[#E2DED4] px-2 py-0.5 text-[11px] font-medium text-[#242521]"
+                  >
+                    {k}: {v}
+                  </span>
+                ))}
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E2DED4]">
               <div>
                 <p className="text-[#5A5C56]">Schedule:</p>
                 <p className="font-semibold text-[#242521]">
-                  {formatShortDate(scheduledDate)} · {formatSlotLabel(slotBlock).split(' ')[0]}
+                  {formatShortDate(scheduledDate)} ·{' '}
+                  {formatSlotLabel(slotBlock).split(' ')[0]}
                 </p>
               </div>
               <div>
                 <p className="text-[#5A5C56]">Headcount Required:</p>
                 <p className="font-semibold text-[#242521]">
-                  {headcountRequired} professional{headcountRequired > 1 ? 's' : ''}
+                  {headcountRequired} professional
+                  {headcountRequired > 1 ? 's' : ''}
                 </p>
               </div>
             </div>
@@ -639,9 +724,7 @@ export const PostTaskWizardPage: React.FC<PostTaskWizardPageProps> = ({
             <Button variant="outline" onClick={() => setStep(4)}>
               Back
             </Button>
-            <Button onClick={handlePublish}>
-              Publish Live to Task Board
-            </Button>
+            <Button onClick={handlePublish}>Publish Live to Task Board</Button>
           </div>
         </Card>
       )}
