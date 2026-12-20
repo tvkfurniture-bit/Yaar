@@ -49,7 +49,7 @@ const PERSONA_OPTIONS: Array<{
   {
     id: 'business-techcorp',
     label: 'TechCorp India',
-    shortRole: 'Business',
+    shortRole: 'B2B',
     defaultPath: '/business',
     icon: <Building2 className="h-3.5 w-3.5" />,
   },
@@ -98,20 +98,20 @@ export const PersonaSwitcherBar: React.FC<PersonaSwitcherBarProps> = ({
   return (
     <>
       <div className="bg-[#244E3B] text-white border-b border-white/10">
-        <div className="mx-auto max-w-7xl px-3 sm:px-6 py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 py-2 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2">
           <div className="flex items-center gap-2 text-[11px] sm:text-xs text-[#EBF3EF]">
-            <span className="inline-flex items-center rounded-full bg-white/15 px-2 py-0.5 font-semibold text-white shrink-0">
+            <span className="inline-flex items-center rounded-full bg-white/15 px-2 py-0.5 font-bold text-white shrink-0">
               PROTOTYPE
             </span>
-            <span className="truncate">
-              HIREME Interactive Prototype Mode — All transactions, bookings, and
-              KYC verifications are simulated.
+            <span className="leading-snug">
+              HIREME Interactive Prototype Mode — All transactions, bookings,
+              and KYC verifications are simulated.
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0">
-            <span className="text-[11px] font-medium text-[#EBF3EF]/80 mr-1 whitespace-nowrap">
-              Switch Persona:
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-medium text-[#EBF3EF]/80 mr-0.5">
+              Persona:
             </span>
             {PERSONA_OPTIONS.map((p) => {
               const isActive = activePersona === p.id;
@@ -121,7 +121,7 @@ export const PersonaSwitcherBar: React.FC<PersonaSwitcherBarProps> = ({
                   type="button"
                   onClick={() => handleSelectPersona(p.id, p.defaultPath)}
                   className={[
-                    'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all whitespace-nowrap',
+                    'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all whitespace-nowrap',
                     isActive
                       ? 'bg-white text-[#244E3B] shadow-sm'
                       : 'bg-white/10 text-white hover:bg-white/20',
@@ -130,8 +130,8 @@ export const PersonaSwitcherBar: React.FC<PersonaSwitcherBarProps> = ({
                   {p.icon}
                   <span>{p.label}</span>
                   <span
-                    className={`hidden sm:inline text-[10px] ${
-                      isActive ? 'text-[#38765A]' : 'text-white/70'
+                    className={`hidden md:inline text-[10px] ${
+                      isActive ? 'text-[#38765A]' : 'text-white/75'
                     }`}
                   >
                     ({p.shortRole})
@@ -147,7 +147,7 @@ export const PersonaSwitcherBar: React.FC<PersonaSwitcherBarProps> = ({
                 onNavigate('/');
               }}
               title="Reset simulated localStorage state"
-              className="ml-1 inline-flex items-center gap-1 rounded-full border border-white/25 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/15 whitespace-nowrap"
+              className="inline-flex items-center gap-1 rounded-full border border-white/25 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/15 whitespace-nowrap"
             >
               <RotateCcw className="h-3 w-3" />
               <span>Reset</span>
