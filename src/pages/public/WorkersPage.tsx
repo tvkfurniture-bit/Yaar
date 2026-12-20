@@ -22,7 +22,16 @@ export const WorkersPage: React.FC<WorkersPageProps> = ({ onNavigate }) => {
   const [cityFilter, setCityFilter] = useState<'ALL' | CityZone>('ALL');
   const [modeFilter, setModeFilter] = useState<'ALL' | WorkMode>('ALL');
   const [onlineOnly, setOnlineOnly] = useState(false);
+  const [savedOnly, setSavedOnly] = useState(false);
   const [maxHourlyRate, setMaxHourlyRate] = useState<number>(2000);
+  const [favorites, setFavorites] = useState<Record<string, boolean>>({
+    'user-priya': true,
+  });
+
+  const toggleFavorite = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    setFavorites((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const filteredWorkers = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -37,6 +46,7 @@ export const WorkersPage: React.FC<WorkersPageProps> = ({ onNavigate }) => {
       .filter((u) =>
         onlineOnly ? Boolean(u.workerProfile?.availability.isOnline) : true
       )
+      .filter((u) => (savedOnly ? Boolean(favorites[u.id]) : true))
       .filter(
         (u) => (u.workerProfile?.hourlyRateInr ?? 0) <= maxHourlyRate
       )
@@ -52,7 +62,16 @@ export const WorkersPage: React.FC<WorkersPageProps> = ({ onNavigate }) => {
           p.languages.some((l) => l.toLowerCase().includes(q))
         );
       });
-  }, [users, query, cityFilter, modeFilter, onlineOnly, maxHourlyRate]);
+  }, [
+    users,
+    query,
+    cityFilter,
+    modeFilter,
+    onlineOnly,
+    savedOnly,
+    favorites,
+    maxHourlyRate,
+  ]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 space-y-6">
@@ -72,6 +91,7 @@ export const WorkersPage: React.FC<WorkersPageProps> = ({ onNavigate }) => {
         <Button
           variant="outline"
           size="sm"
+          pill
           onClick={() => onNavigate('/onboarding/worker')}
         >
           Join as a Professional →
@@ -81,7 +101,7 @@ export const WorkersPage: React.FC<WorkersPageProps> = ({ onNavigate }) => {
       {/* Filters */}
       <Card padding="md" className="space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-          <div className="md:col-span-2 flex items-center gap-2 rounded-xl border border-[#E2DED4] bg-[#FAF9F6] px-3 py-2">
+          <div className="md:col-span-2 flex items-center gap-2 rounded-full border border-[#E2DED4] bg-[#FAF9F6] px-4 py-2">
             <Search className="h-4 w-4 text-[#38765A] shrink-0" />
             <input
               type="text"
@@ -122,18 +142,32 @@ export const WorkersPage: React.FC<WorkersPageProps> = ({ onNavigate }) => {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E2DED4]">
-          <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#242521] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={onlineOnly}
-              onChange={(e) => setOnlineOnly(e.target.checked)}
-              className="h-4 w-4 rounded border-[#E2DED4] accent-[#38765A]"
-            />
-            <span>Show Available Now Only</span>
-          </label>
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#242521] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={onlineOnly}
+                onChange={(e) => setOnlineOnly(e.target.checked)}
+                className="h-4 w-4 rounded border-[#E2DED4] accent-[#38765A]"
+              />
+              <span>Online Only</span>
+            </label>
+
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#242521] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={savedOnly}
+                onChange={(e) => setSavedOnly(e.target.checked)}
+                className="h-4 w-4 rounded border-[#E2DED4] accent-[#38765A]"
+              />
+              <span>Saved Bookmarks</span>
+            </label>
+          </div>
 
           <div className="flex items-center gap-2 text-xs">
-            <span className="font-semibold text-[#5A5C56]">Max Hourly Rate:</span>
+            <span className="font-semibold text-[#5A5C56]">
+              Max Hourly Rate:
+            </span>
             <select
               value={maxHourlyRate}
               onChange={(e) => setMaxHourlyRate(Number(e.target.value))}
@@ -147,7 +181,7 @@ export const WorkersPage: React.FC<WorkersPageProps> = ({ onNavigate }) => {
         </div>
       </Card>
 
-      {/* Talent Grid */}
+      {/* Mockup 4 "People" Talent Cards Grid */}
       {filteredWorkers.length === 0 ? (
         <Card surface="sand" className="text-center py-12 space-y-3">
           <p className="text-base font-bold text-[#242521]">
@@ -161,6 +195,7 @@ export const WorkersPage: React.FC<WorkersPageProps> = ({ onNavigate }) => {
               setCityFilter('ALL');
               setModeFilter('ALL');
               setOnlineOnly(false);
+              setSavedOnly(false);
               setMaxHourlyRate(2000);
             }}
           >
@@ -173,6 +208,7 @@ export const WorkersPage: React.FC<WorkersPageProps> = ({ onNavigate }) => {
             const p = worker.workerProfile;
             if (!p) return null;
             const verification = getVerificationBadgeMeta(p.verificationTier);
+            const isFav = Boolean(favorites[worker.id]);
 
             return (
               <Card
@@ -222,7 +258,7 @@ export const WorkersPage: React.FC<WorkersPageProps> = ({ onNavigate }) => {
                       variant={p.availability.isOnline ? 'success' : 'neutral'}
                       dot
                     >
-                      {p.availability.isOnline ? 'Available' : 'Paused'}
+                      {p.availability.isOnline ? 'Online' : 'Paused'}
                     </Badge>
                   </div>
 
@@ -242,19 +278,39 @@ export const WorkersPage: React.FC<WorkersPageProps> = ({ onNavigate }) => {
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-[#E2DED4] flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-3 text-[#5A5C56]">
-                    <span className="font-extrabold text-sm text-[#242521]">
-                      {formatINR(p.hourlyRateInr)}/hr
+                {/* Mockup 4 Bottom Row: Dark Pill Rate + Response Time + Star Bookmark */}
+                <div className="pt-3 border-t border-[#E2DED4] flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-3">
+                    <span className="rounded-full bg-[#242521] text-white px-3.5 py-1.5 text-xs font-bold">
+                      {formatINR(p.hourlyRateInr)}{' '}
+                      <span className="font-normal text-white/75">/hour</span>
                     </span>
-                    <span className="inline-flex items-center gap-1">
+                    <span className="hidden sm:inline-flex items-center gap-1 text-xs text-[#5A5C56]">
                       <Clock className="h-3.5 w-3.5 text-[#38765A]" />
                       {p.responseTimeLabel}
                     </span>
                   </div>
-                  <span className="font-bold text-[#38765A]">
-                    View Showcase →
-                  </span>
+
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-xs font-bold text-[#38765A]">
+                      View Profile →
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => toggleFavorite(e, worker.id)}
+                      aria-label="Save professional"
+                      className={[
+                        'h-8 w-8 rounded-full border flex items-center justify-center transition-colors',
+                        isFav
+                          ? 'bg-[#EBF3EF] border-[#38765A] text-[#38765A]'
+                          : 'bg-white border-[#E2DED4] text-[#5A5C56] hover:border-[#38765A]',
+                      ].join(' ')}
+                    >
+                      <Star
+                        className={`h-4 w-4 ${isFav ? 'fill-[#38765A]' : ''}`}
+                      />
+                    </button>
+                  </div>
                 </div>
               </Card>
             );
