@@ -1,5 +1,5 @@
-const STORAGE_KEY = 'hireme_prototype_state_v1';
-const PERSONA_KEY = 'hireme_active_persona_v1';
+const STORAGE_KEY = 'hireme_prototype_state_v2';
+const PERSONA_KEY = 'hireme_active_persona_v2';
 
 export function loadFromStorage<T>(fallback: T): T {
   if (typeof window === 'undefined') return fallback;
