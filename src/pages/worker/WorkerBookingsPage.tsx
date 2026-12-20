@@ -1,17 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   Calendar,
   CalendarCheck,
   CheckCircle2,
-  Clock,
   Lock,
   MapPin,
   ShieldAlert,
   ShieldCheck,
   UploadCloud,
 } from 'lucide-react';
-import { Booking, BookingState } from '../../types';
+import { Booking } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { useMarketplace } from '../../context/MarketplaceContext';
 import { calculateUnitEconomics, formatINR } from '../../utils/currency';
@@ -25,6 +25,7 @@ import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { Modal } from '../../components/common/Modal';
 import { Tabs } from '../../components/common/Tabs';
+import { DisputeModal } from '../../components/dispute/DisputeModal';
 
 interface WorkerBookingsPageProps {
   onNavigate: (path: string) => void;
@@ -45,7 +46,6 @@ export const WorkerBookingsPage: React.FC<WorkerBookingsPageProps> = ({
     submitBookingDeliverable,
   } = useMarketplace();
 
-  // Resolve active worker record
   const worker = useMemo(() => {
     if (currentUser?.workerProfile) return currentUser;
     return users.find((u) => u.id === 'user-priya') ?? users[0];
@@ -54,10 +54,10 @@ export const WorkerBookingsPage: React.FC<WorkerBookingsPageProps> = ({
   const [activeTab, setActiveTab] = useState<BookingFilterTab>('ALL');
   const [activeDeliverableBooking, setActiveDeliverableBooking] =
     useState<Booking | null>(null);
+  const [disputeBooking, setDisputeBooking] = useState<Booking | null>(null);
   const [deliverableNote, setDeliverableNote] = useState('');
   const [deliverableFile, setDeliverableFile] = useState('');
 
-  // All bookings where this professional is assigned
   const myBookings = useMemo(
     () => (worker ? bookings.filter((b) => b.workerId === worker.id) : []),
     [bookings, worker]
@@ -122,14 +122,13 @@ export const WorkerBookingsPage: React.FC<WorkerBookingsPageProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-[#242521]">
             My Engagements &amp; Bookings
           </h1>
           <p className="text-xs sm:text-sm text-[#5A5C56] mt-0.5">
-            Manage active service jobs, upload milestone deliverables, and trigger safety check-ins.
+            Manage active service jobs, upload deliverables, log Charter check-ins, or escalate disputes.
           </p>
         </div>
 
@@ -153,21 +152,28 @@ export const WorkerBookingsPage: React.FC<WorkerBookingsPageProps> = ({
         />
       </div>
 
-      {/* Bookings List */}
       {filteredBookings.length === 0 ? (
         <Card surface="sand" className="text-center py-12 space-y-2">
           <CalendarCheck className="h-8 w-8 text-[#5A5C56] mx-auto" />
           <p className="text-sm font-bold text-[#242521]">
             No bookings found in this view.
           </p>
-          <p className="text-xs text-[#5A5C56]">
-            Active bookings appear here automatically when clients hire your services or accept task bids.
-          </p>
+          <Button size="sm" onClick={() => onNavigate('/worker/tasks')}>
+            Browse Available Tasks
+          </Button>
         </Card>
       ) : (
         <div className="space-y-4">
           {filteredBookings.map((b) => {
-            const econ = calculateUnitEconomics(b.amountInr, config.commissionRate);
+            const econ = calculateUnitEconomics(
+              b.amountInr,
+              config.commissionRate
+            );
+            const canDispute =
+              b.state === 'IN_PROGRESS' ||
+              b.state === 'SUBMITTED_FOR_APPROVAL' ||
+              b.state === 'ESCROW_FUNDED';
+
             return (
               <Card key={b.id} className="space-y-4">
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
@@ -177,7 +183,7 @@ export const WorkerBookingsPage: React.FC<WorkerBookingsPageProps> = ({
                         {formatBookingStateLabel(b.state)}
                       </Badge>
                       <Badge variant="neutral">
-                        #{b.id.toUpperCase()} · Source: {b.source.replace('_', ' ')}
+                        #{b.id.toUpperCase()} · {b.source.replace('_', ' ')}
                       </Badge>
                       <span className="text-xs text-[#5A5C56]">
                         Customer: <strong>{b.customerName}</strong>
@@ -200,12 +206,13 @@ export const WorkerBookingsPage: React.FC<WorkerBookingsPageProps> = ({
                       </span>
                       {b.workMode !== 'REMOTE' && (
                         <span className="text-[#242521] font-semibold">
-                          Location: {b.scopeSnapshot.areaLabel}
+                          {b.scopeSnapshot.exactAddressUnlocked
+                            ? `Unlocked Site: ${b.scopeSnapshot.areaLabel}`
+                            : `Masked Area: ${b.scopeSnapshot.areaLabel}`}
                         </span>
                       )}
                     </div>
 
-                    {/* Scope Deliverables Snapshot */}
                     <div className="rounded-xl border border-[#E2DED4] bg-[#FAF9F6] p-3 space-y-1.5 text-xs">
                       <p className="font-bold text-[#242521] flex items-center gap-1.5">
                         <Lock className="h-3.5 w-3.5 text-[#38765A]" />
@@ -221,7 +228,6 @@ export const WorkerBookingsPage: React.FC<WorkerBookingsPageProps> = ({
                       </ul>
                     </div>
 
-                    {/* Deliverable Preview if Submitted */}
                     {b.deliverable && (
                       <div className="rounded-xl border border-[#38765A]/25 bg-[#EBF3EF] p-3 space-y-1 text-xs">
                         <p className="font-bold text-[#244E3B]">
@@ -235,7 +241,6 @@ export const WorkerBookingsPage: React.FC<WorkerBookingsPageProps> = ({
                     )}
                   </div>
 
-                  {/* Financial Settlement & Workflow Controls */}
                   <div className="lg:w-64 shrink-0 flex flex-col justify-between gap-3 border-t lg:border-t-0 lg:border-l border-[#E2DED4] pt-3 lg:pt-0 lg:pl-5">
                     <div>
                       <p className="text-[11px] font-semibold uppercase text-[#5A5C56]">
@@ -249,7 +254,7 @@ export const WorkerBookingsPage: React.FC<WorkerBookingsPageProps> = ({
                         </span>
                       </p>
                       <p className="text-[11px] text-[#5A5C56] mt-0.5">
-                        Gross GMV: {formatINR(econ.grossAmount)} (10% platform fee)
+                        Gross GMV: {formatINR(econ.grossAmount)} ({econ.commissionPercent}% fee)
                       </p>
                     </div>
 
@@ -280,7 +285,9 @@ export const WorkerBookingsPage: React.FC<WorkerBookingsPageProps> = ({
                           fullWidth
                           variant="outline"
                           size="sm"
-                          leftIcon={<ShieldCheck className="h-3.5 w-3.5 text-[#38765A]" />}
+                          leftIcon={
+                            <ShieldCheck className="h-3.5 w-3.5 text-[#38765A]" />
+                          }
                           onClick={() => recordSafetyCheckIn(b.id)}
                         >
                           Charter Safety Check-in
@@ -317,6 +324,20 @@ export const WorkerBookingsPage: React.FC<WorkerBookingsPageProps> = ({
                           In Admin Dispute Arbitration
                         </Badge>
                       )}
+
+                      {canDispute && (
+                        <Button
+                          fullWidth
+                          variant="ghost"
+                          size="sm"
+                          leftIcon={
+                            <AlertTriangle className="h-3.5 w-3.5 text-[#EF4444]" />
+                          }
+                          onClick={() => setDisputeBooking(b)}
+                        >
+                          Report Issue / Dispute
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -326,7 +347,6 @@ export const WorkerBookingsPage: React.FC<WorkerBookingsPageProps> = ({
         </div>
       )}
 
-      {/* Deliverable Modal */}
       <Modal
         isOpen={Boolean(activeDeliverableBooking)}
         onClose={() => setActiveDeliverableBooking(null)}
@@ -365,8 +385,9 @@ export const WorkerBookingsPage: React.FC<WorkerBookingsPageProps> = ({
           <div className="flex items-start gap-2 rounded-xl bg-[#FAF9F6] border border-[#E2DED4] p-3 text-xs text-[#5A5C56]">
             <AlertCircle className="h-4 w-4 text-[#38765A] shrink-0 mt-0.5" />
             <span>
-              Submitting transitions this booking to <strong>Submitted for Approval</strong>.
-              The client is alerted to inspect and release your 90% net escrow payout.
+              Submitting transitions this booking to{' '}
+              <strong>Submitted for Approval</strong>. The client is alerted to
+              inspect and release your 90% net escrow payout.
             </span>
           </div>
 
@@ -382,6 +403,12 @@ export const WorkerBookingsPage: React.FC<WorkerBookingsPageProps> = ({
           </div>
         </form>
       </Modal>
+
+      <DisputeModal
+        booking={disputeBooking}
+        isOpen={Boolean(disputeBooking)}
+        onClose={() => setDisputeBooking(null)}
+      />
     </div>
   );
 };
