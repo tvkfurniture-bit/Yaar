@@ -90,7 +90,7 @@ export const QuotationDrawer: React.FC<QuotationDrawerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#242521]/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex justify-end bg-[#242521]/50 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       onClick={onClose}
