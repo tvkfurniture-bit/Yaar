@@ -4,9 +4,11 @@ import {
   CategoryDefinition,
   CityZone,
   CustomerAddress,
+  CustomerNotificationPrefs,
   DayOfWeek,
   DisputeCase,
   DisputeReason,
+  InquiryMessage,
   KYCRecord,
   LedgerEntry,
   MarketplaceTask,
@@ -18,6 +20,7 @@ import {
   SlotBlockName,
   TaskApplication,
   User,
+  UserRole,
   WorkerNotificationPrefs,
   WorkerProfile,
   WorkMode,
@@ -48,8 +51,30 @@ interface PersistedMarketplaceState {
   ledger: LedgerEntry[];
   disputes: DisputeCase[];
   kycQueue: KYCRecord[];
+  inquiries: InquiryMessage[];
   config: PlatformConfig;
 }
+
+const INITIAL_INQUIRIES: InquiryMessage[] = [
+  {
+    id: 'inq-1',
+    workerId: 'user-priya',
+    senderId: 'user-rahul',
+    senderName: 'Rahul Sen',
+    senderRole: 'CUSTOMER',
+    text: 'Hi Priya, can you also validate 15-digit GSTIN formats in the Excel sheet before creating state pivots?',
+    createdAt: '2025-05-12T10:15:00Z',
+  },
+  {
+    id: 'inq-2',
+    workerId: 'user-priya',
+    senderId: 'user-priya',
+    senderName: 'Priya Sharma',
+    senderRole: 'WORKER',
+    text: 'Yes! I include regex GSTIN validation and highlight invalid rows on a separate QA tab within the same 24-hour turnaround.',
+    createdAt: '2025-05-12T10:22:00Z',
+  },
+];
 
 const INITIAL_STATE: PersistedMarketplaceState = {
   users: MOCK_USERS,
@@ -62,6 +87,7 @@ const INITIAL_STATE: PersistedMarketplaceState = {
   ledger: MOCK_LEDGER,
   disputes: MOCK_DISPUTES,
   kycQueue: MOCK_KYC_QUEUE,
+  inquiries: INITIAL_INQUIRIES,
   config: {
     commissionRate: 0.1,
     activeCities: { Kolkata: true, Bengaluru: true, Pune: true },
@@ -86,6 +112,7 @@ interface MarketplaceContextValue extends PersistedMarketplaceState {
     workerId: string,
     prefs: Partial<WorkerNotificationPrefs>
   ) => void;
+  updateServiceRadius: (workerId: string, radiusKm: number) => void;
   toggleWorkerSlotBlock: (
     workerId: string,
     day: DayOfWeek,
@@ -97,9 +124,11 @@ interface MarketplaceContextValue extends PersistedMarketplaceState {
     workerId: string,
     item: Omit<PortfolioItem, 'id' | 'createdAt'>
   ) => void;
+  deletePortfolioItem: (workerId: string, itemId: string) => void;
   createService: (
     service: Omit<ServicePackage, 'id' | 'rating' | 'bookingsCount' | 'createdAt'>
   ) => void;
+  updateService: (serviceId: string, patch: Partial<ServicePackage>) => void;
   toggleServiceActive: (serviceId: string) => void;
   moderateService: (serviceId: string, status: ModerationStatus) => void;
   postTask: (
@@ -143,6 +172,7 @@ interface MarketplaceContextValue extends PersistedMarketplaceState {
     outcome: 'RESOLVED_REFUND_CUSTOMER' | 'RESOLVED_RELEASE_WORKER',
     resolutionNote: string
   ) => void;
+  releaseAdminPayout: (ledgerId: string) => void;
   reviewKYC: (kycId: string, status: 'APPROVED' | 'REJECTED') => void;
   toggleUserSuspended: (userId: string) => void;
   addCategory: (cat: CategoryDefinition) => void;
@@ -152,6 +182,21 @@ interface MarketplaceContextValue extends PersistedMarketplaceState {
     customerId: string,
     address: Omit<CustomerAddress, 'id'>
   ) => void;
+  removeCustomerAddress: (customerId: string, addressId: string) => void;
+  updateCustomerSettings: (
+    customerId: string,
+    patch: {
+      preferredPaymentRail?: 'UPI' | 'NETBANKING' | 'CARD';
+      customerNotificationPrefs?: CustomerNotificationPrefs;
+    }
+  ) => void;
+  sendInquiryMessage: (params: {
+    workerId: string;
+    senderId: string;
+    senderName: string;
+    senderRole: UserRole;
+    text: string;
+  }) => void;
   registerWorkerOnboarding: (params: {
     name: string;
     city: CityZone;
@@ -244,6 +289,29 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
       ),
     }));
     notify('Preferences Saved', 'Notification & Charter preferences updated.');
+  };
+
+  const updateServiceRadius = (workerId: string, radiusKm: number) => {
+    const clamped = Math.min(50, Math.max(2, Math.round(radiusKm)));
+    setState((prev) => ({
+      ...prev,
+      users: prev.users.map((u) =>
+        u.id === workerId && u.workerProfile
+          ? {
+              ...u,
+              workerProfile: {
+                ...u.workerProfile,
+                availability: {
+                  ...u.workerProfile.availability,
+                  serviceRadiusKm: clamped,
+                  updatedAt: new Date().toISOString(),
+                },
+              },
+            }
+          : u
+      ),
+    }));
+    notify('Service Radius Updated', `Local discovery radius set to ${clamped} km.`);
   };
 
   const toggleWorkerSlotBlock = (
@@ -345,6 +413,26 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
     notify('Portfolio Added', `"${newItem.title}" published to your showcase.`);
   };
 
+  const deletePortfolioItem = (workerId: string, itemId: string) => {
+    setState((prev) => ({
+      ...prev,
+      users: prev.users.map((u) =>
+        u.id === workerId && u.workerProfile
+          ? {
+              ...u,
+              workerProfile: {
+                ...u.workerProfile,
+                portfolio: u.workerProfile.portfolio.filter(
+                  (item) => item.id !== itemId
+                ),
+              },
+            }
+          : u
+      ),
+    }));
+    notify('Portfolio Item Removed', 'Showcase updated.', 'info');
+  };
+
   const createService: MarketplaceContextValue['createService'] = (service) => {
     const newSvc: ServicePackage = {
       ...service,
@@ -355,6 +443,16 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
     };
     setState((prev) => ({ ...prev, services: [newSvc, ...prev.services] }));
     notify('Service Published', `"${newSvc.title}" is now live in the catalog.`);
+  };
+
+  const updateService = (serviceId: string, patch: Partial<ServicePackage>) => {
+    setState((prev) => ({
+      ...prev,
+      services: prev.services.map((s) =>
+        s.id === serviceId ? { ...s, ...patch } : s
+      ),
+    }));
+    notify('Service Package Updated', 'Changes synced to the public catalog.');
   };
 
   const toggleServiceActive = (serviceId: string) => {
@@ -751,10 +849,6 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
 
     setState((prev) => {
       const nextReviews = [newReview, ...prev.reviews];
-      const workerReviews = nextReviews.filter(
-        (r) => r.workerId === booking.workerId
-      );
-
       const updatedUsers = prev.users.map((u) => {
         if (u.id !== booking.workerId || !u.workerProfile) return u;
         const previousTotalCount = u.workerProfile.reviewCount;
@@ -791,7 +885,6 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
           : b
       );
 
-      void workerReviews;
       return {
         ...prev,
         users: updatedUsers,
@@ -886,6 +979,30 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
     );
   };
 
+  const releaseAdminPayout = (ledgerId: string) => {
+    const todayDate = new Date().toISOString().slice(0, 10);
+    const entry = state.ledger.find((l) => l.id === ledgerId);
+    if (!entry) return;
+
+    setState((prev) => ({
+      ...prev,
+      ledger: prev.ledger.map((l) =>
+        l.id === ledgerId
+          ? { ...l, status: 'RELEASED', settledAt: todayDate }
+          : l
+      ),
+      bookings: prev.bookings.map((b) =>
+        b.id === entry.bookingId && b.state !== 'COMPLETED_PAID'
+          ? { ...b, state: 'COMPLETED_PAID', updatedAt: todayDate }
+          : b
+      ),
+    }));
+    notify(
+      'Settlement Released by Admin',
+      `${entry.invoiceNumber} settled to ${entry.workerName}.`
+    );
+  };
+
   const reviewKYC = (kycId: string, status: 'APPROVED' | 'REJECTED') => {
     const record = state.kycQueue.find((k) => k.id === kycId);
     if (!record) return;
@@ -963,6 +1080,65 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
     notify('Address Added', 'Saved to your privacy-guarded address book.');
   };
 
+  const removeCustomerAddress = (customerId: string, addressId: string) => {
+    setState((prev) => ({
+      ...prev,
+      users: prev.users.map((u) =>
+        u.id === customerId
+          ? {
+              ...u,
+              savedAddresses: (u.savedAddresses ?? []).filter(
+                (a) => a.id !== addressId
+              ),
+            }
+          : u
+      ),
+    }));
+    notify('Address Removed', 'Address book updated.', 'info');
+  };
+
+  const updateCustomerSettings: MarketplaceContextValue['updateCustomerSettings'] =
+    (customerId, patch) => {
+      setState((prev) => ({
+        ...prev,
+        users: prev.users.map((u) =>
+          u.id === customerId ? { ...u, ...patch } : u
+        ),
+      }));
+      notify('Customer Settings Saved', 'Payment & notification preferences updated.');
+    };
+
+  const sendInquiryMessage: MarketplaceContextValue['sendInquiryMessage'] = ({
+    workerId,
+    senderId,
+    senderName,
+    senderRole,
+    text,
+  }) => {
+    const cleanText = text.trim();
+    if (!cleanText) return;
+
+    const msg: InquiryMessage = {
+      id: `inq-${Date.now()}`,
+      workerId,
+      senderId,
+      senderName,
+      senderRole,
+      text: cleanText,
+      createdAt: new Date().toISOString(),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      inquiries: [...prev.inquiries, msg],
+    }));
+
+    notify(
+      'Message Delivered',
+      'Privacy Guard active: personal phone numbers stay hidden until booking escrow.'
+    );
+  };
+
   const registerWorkerOnboarding: MarketplaceContextValue['registerWorkerOnboarding'] =
     ({ name, city, headline, skills, hourlyRateInr, workMode }) => {
       const slugBase = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -974,8 +1150,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
         phoneMasked: '+91 98*** **000',
         role: 'WORKER',
         activeMode: 'EARN',
-        avatarUrl:
-          'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=300&q=80',
+        avatarUrl: '',
         city,
         suspended: false,
         createdAt: new Date().toISOString().slice(0, 10),
@@ -1048,7 +1223,11 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
   const resetDemoData = () => {
     clearStorage();
     setState(INITIAL_STATE);
-    notify('Demo Dataset Restored', 'All simulated records reset to initial state.', 'info');
+    notify(
+      'Demo Dataset Restored',
+      'All simulated records reset to initial state.',
+      'info'
+    );
   };
 
   return (
@@ -1058,11 +1237,14 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
         toggleWorkerOnline,
         updateWorkerProfile,
         updateWorkerNotificationPrefs,
+        updateServiceRadius,
         toggleWorkerSlotBlock,
         toggleWorkerBlockedDate,
         setWorkerWorkMode,
         addPortfolioItem,
+        deletePortfolioItem,
         createService,
+        updateService,
         toggleServiceActive,
         moderateService,
         postTask,
@@ -1078,12 +1260,16 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
         approveAndReleasePayment,
         raiseDispute,
         resolveDispute,
+        releaseAdminPayout,
         reviewKYC,
         toggleUserSuspended,
         addCategory,
         toggleCategoryActive,
         updateConfig,
         addCustomerAddress,
+        removeCustomerAddress,
+        updateCustomerSettings,
+        sendInquiryMessage,
         registerWorkerOnboarding,
         resetDemoData,
       }}
